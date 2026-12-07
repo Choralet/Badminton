@@ -2,6 +2,10 @@
 
 Mode: Operate. Build path: code-led (app screens).
 
+## Themes (decided)
+
+One layout, three palettes chosen at first launch: green (the identity below), light (tube white #F4F5F1, ink navy #111A3A, band red #D7263D), dark (graphite #15171A, light ink, live red #FF5A5F). Team colours fill each half in every theme. Flip cards adapt per theme (cream / navy / graphite). The umpire-call sentence (server, box, receiver) fills the scoreboard's top-bar state slot when no special state shows.
+
 ## Direction contract
 
 THESIS: The score is the club's flip scoreboard, and the court itself is the frame. Every phone in the party turns the same cards. It refuses both the black LED scoreboard with neon digits and the white generic app with a blue accent.

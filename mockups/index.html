@@ -13,15 +13,19 @@
    PICTURE the working screens themselves; setup + scoreboard are live
    COLOUR A: court green, white lines, team colours as full fields. B: tube white, ink navy, team colours as bands
    TYPE   Anuphan for UI (Thai+Latin), Archivo for numerals only (A condensed, B wide) */
-:root{color-scheme:dark;
+:root{--A:#F6C846;--A-ink:#1E1704;--B:#EF5A8C;--B-ink:#1E1704;--ui:"Anuphan",system-ui,sans-serif;--num:"Archivo","Arial Narrow",sans-serif;--wd:62}
+[data-theme=green]{color-scheme:dark;
   --court:#0F4B3A;--court-2:#0B3D2F;--court-3:#14583F;--line:rgba(255,255,255,.5);--hair:rgba(255,255,255,.14);
-  --ink:#F3F6F1;--ink-2:#A9C2B4;--card:#F6F6F0;--card-2:#E6E7DE;--card-ink:#12201A;
-  --A:#F6C846;--A-ink:#1E1704;--B:#EF5A8C;--B-ink:#1E1704;--acc:#F6C846;--hl:#F6C846;--edge:#F6C846;
-  --page:#0A2E24;--ui:"Anuphan",system-ui,sans-serif;--num:"Archivo","Arial Narrow",sans-serif;--wd:62}
-body[data-dir=b]{color-scheme:light;
+  --ink:#F3F6F1;--ink-2:#A9C2B4;--card:#F6F6F0;--card-2:#E6E7DE;--card-ink:#12201A;--seam:rgba(0,0,0,.28);
+  --acc:#F6C846;--hl:#F6C846;--edge:#F6C846;--pri:#F6C846;--pri-ink:#1E1704;--pos:#F6C846;--neg:#FF8FB2;--page:#0A2E24}
+[data-theme=light]{color-scheme:light;
   --court:#F4F5F1;--court-2:#E8EAE4;--court-3:#FFFFFF;--line:rgba(17,26,58,.4);--hair:rgba(17,26,58,.13);
-  --ink:#111A3A;--ink-2:#4A5370;--card:#111A3A;--card-2:#111A3A;--card-ink:#FFFFFF;
-  --acc:#D7263D;--hl:#B3123A;--edge:#111A3A;--page:#DCDFD6;--wd:112}
+  --ink:#111A3A;--ink-2:#4A5370;--card:#1A2550;--card-2:#111A3A;--card-ink:#FFFFFF;--seam:rgba(255,255,255,.16);
+  --acc:#D7263D;--hl:#B3123A;--edge:#111A3A;--pri:#111A3A;--pri-ink:#FFFFFF;--pos:#1B6B3F;--neg:#B3123A;--page:#DCDFD6}
+[data-theme=dark]{color-scheme:dark;
+  --court:#15171A;--court-2:#1D2024;--court-3:#24282D;--line:rgba(255,255,255,.4);--hair:rgba(255,255,255,.1);
+  --ink:#ECEEF0;--ink-2:#A2A8B0;--card:#2B3036;--card-2:#23272C;--card-ink:#F4F5F6;--seam:rgba(255,255,255,.1);
+  --acc:#FF5A5F;--hl:#FF9A9E;--edge:#5A616A;--pri:#ECEEF0;--pri-ink:#15171A;--pos:#7EDCA2;--neg:#FF9A9E;--page:#0E0F11}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip;transition:background-color .2s}
 ::selection{background:var(--acc);color:#fff}
@@ -56,8 +60,7 @@ figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:600}
 h2{font-size:22px;line-height:1.15;margin:0;font-weight:700}
 h3{font-size:15px;margin:0;font-weight:600;color:var(--ink-2)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;padding:0 18px}
-.btn.pri{background:var(--A);color:var(--A-ink)}
-body[data-dir=b] .btn.pri{background:var(--ink);color:#fff}
+.btn.pri{background:var(--pri);color:var(--pri-ink)}
 .btn.sec{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn.sm{min-height:40px;font-size:15px;border-radius:12px;padding:0 14px}
 .row{display:flex;align-items:center;gap:10px}
@@ -78,15 +81,10 @@ body[data-dir=b] .btn.pri{background:var(--ink);color:#fff}
 /* numerals: A flip cards, B plain wide figures */
 .flip{display:inline-flex;gap:.06em}
 .fc{position:relative;display:inline-grid;place-items:center;width:.68em;height:1em;border-radius:.07em;background:linear-gradient(var(--card) 50%,var(--card-2) 50%);color:var(--card-ink);line-height:1;box-shadow:0 .03em .06em rgba(0,0,0,.35)}
-.fc::after{content:"";position:absolute;left:0;right:0;top:50%;height:.012em;min-height:1px;background:rgba(0,0,0,.28)}
+.fc::after{content:"";position:absolute;left:0;right:0;top:50%;height:.012em;min-height:1px;background:var(--seam)}
 .fc.blank{visibility:hidden}
 .fc.go{animation:flip .26s cubic-bezier(.2,.7,.2,1)}
 @keyframes flip{0%{transform:perspective(4em) rotateX(0)}45%{transform:perspective(4em) rotateX(-88deg)}55%{transform:perspective(4em) rotateX(88deg)}100%{transform:perspective(4em) rotateX(0)}}
-body[data-dir=b] .flip{gap:0}
-body[data-dir=b] .fc{background:none;box-shadow:none;color:inherit;width:.8em;border-radius:0}
-body[data-dir=b] .fc::after{display:none}
-body[data-dir=b] .fc.go{animation:rise .22s cubic-bezier(.2,.7,.2,1)}
-@keyframes rise{0%{transform:translateY(.12em);opacity:.2}100%{transform:none;opacity:1}}
 
 /* court strip (A signature; also the lobby's mini court in both) */
 .strip{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--line);border-radius:4px;position:relative;background:var(--court-3)}
@@ -101,7 +99,6 @@ body[data-dir=b] .fc.go{animation:rise .22s cubic-bezier(.2,.7,.2,1)}
 .box .pl{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 7px}
 .box.srv .pl{background:var(--t);color:var(--ti)}
 .box.rcv .pl{box-shadow:inset 0 0 0 1.5px var(--t)}
-body[data-dir=b] .box.rcv .pl{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .box .side{font-size:11px;color:var(--ink-2);font-weight:500}
 svg.sh{width:14px;height:14px}
 
@@ -161,23 +158,8 @@ svg.sh{width:14px;height:14px}
 .tap .who .g i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;display:block}
 .tap .who .g i.w{background:currentColor}
 .tap .big{font-size:150px;margin-top:2px}
-.pills,.call{display:none}
 .court-row{flex:none;padding:10px 14px 12px;background:var(--court)}
 .court-row .strip .box{min-height:30px;font-size:13px}
-body[data-dir=b] .court-row{display:none}
-body[data-dir=b] .tap{background:var(--court-3);color:var(--ink);border-top:16px solid var(--t);border-bottom:6px solid var(--t);padding-top:8px}
-body[data-dir=b] .tap+.tap{box-shadow:inset 2px 0 0 var(--hair)}
-body[data-dir=b] .tap:active{filter:none;background:#F1F2EE}
-body[data-dir=b] .tap .big{font-size:126px;margin-top:0}
-body[data-dir=b] .pills{display:flex;gap:8px}
-.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600;border:1.5px solid var(--hair);white-space:nowrap}
-.pill small{color:var(--ink-2);font-size:11px;font-weight:500}
-.pill.srv{background:var(--t);border-color:var(--t);color:var(--ti)}
-.pill.srv small{color:inherit}
-.pill.rcv{border-color:var(--ink)}
-body[data-dir=b] .call{display:flex;flex:none;height:50px;background:var(--ink);color:#fff;align-items:center;gap:14px;padding:0 20px;font-weight:600;font-size:16px}
-.call span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.call b{font-size:26px;font-variation-settings:"wdth" 112}
 .toast{position:absolute;left:50%;top:56px;transform:translate(-50%,-8px);opacity:0;background:var(--card);color:var(--card-ink);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);z-index:3}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .done{position:absolute;inset:46px 0 0;background:color-mix(in srgb,var(--court-2) 95%,transparent);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:4;text-align:center}
@@ -186,7 +168,6 @@ body[data-dir=b] .call{display:flex;flex:none;height:50px;background:var(--ink);
 
 /* summary */
 .res{border-radius:18px;background:#F6C846;color:#1E1704;padding:16px;display:flex;flex-direction:column;gap:10px}
-body[data-dir=b] .res{background:var(--court-3);color:var(--ink);border-top:12px solid #F6C846;border-radius:6px;box-shadow:0 1px 0 var(--hair)}
 .res h2{font-size:26px}
 .games{display:flex;gap:14px;font-size:26px}
 .games .gm{display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -208,8 +189,25 @@ td:nth-child(-n+2){text-align:left}
 td.n{font-family:var(--num);font-variation-settings:"wdth" 75;font-weight:700;font-size:17px}
 td.rk{color:var(--ink-2);width:24px}
 tr.me td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
-.pos{color:#F6C846}.neg{color:#EF5A8C}
-body[data-dir=b] .pos{color:#1B6B3F}body[data-dir=b] .neg{color:#B3123A}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+
+/* first run */
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;border-radius:14px;border:1.5px solid var(--hair);background:var(--court-3);padding:0 16px;font-size:18px;font-weight:600;text-align:left;width:100%}
+.opt small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.opt .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-left:auto;flex:none;display:grid;place-items:center}
+.opt[aria-pressed=true]{border-color:var(--ink)}
+.opt[aria-pressed=true] .rd{border-color:var(--ink);background:radial-gradient(var(--ink) 45%,transparent 50%)}
+.ths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.th{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:14px;font-weight:600}
+.pv{height:112px;border-radius:14px;background:var(--court);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1.5px var(--hair);transition:box-shadow .15s}
+.th[aria-pressed=true] .pv{box-shadow:0 0 0 2px var(--court),0 0 0 4.5px currentColor}
+.pvb{height:14px;background:var(--court-2)}
+.pvh{flex:1;display:grid;grid-template-columns:1fr 1fr}
+.pvh>span{display:grid;place-items:center;font-size:26px}
+.pvs{height:22px;margin:5px 6px 6px;border:1.5px solid var(--line);border-radius:3px;background:var(--court-3);position:relative}
+.pvs::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.th .tl{display:flex;flex-direction:column;line-height:1.25}
+.th .tl small{font-weight:500;font-size:12px;color:var(--ink-2)}
 
 /* notes */
 .notes{max-width:1480px;margin:auto;padding:8px max(5vw,16px) 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
@@ -223,7 +221,7 @@ body[data-dir=b] .pos{color:#1B6B3F}body[data-dir=b] .neg{color:#B3123A}
 @media (prefers-reduced-motion:reduce){.fc.go,.live .dot{animation:none}.toast,body{transition:none}}
 </style>
 </head>
-<body data-dir="a">
+<body data-theme="green">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-shuttle" viewBox="0 0 24 24"><path d="M12 22a3 3 0 0 0 3-3h-6a3 3 0 0 0 3 3Z" fill="currentColor" stroke="none"/><path d="M9 19 5 4M15 19l4-15M10.5 19 9.5 3M13.5 19l1-16M5 4c4-1.5 10-1.5 14 0M6.6 10c3.4-1 7.4-1 10.8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
@@ -245,19 +243,28 @@ body[data-dir=b] .pos{color:#1B6B3F}body[data-dir=b] .neg{color:#B3123A}
     <h1 data-t="pageTitle"></h1>
     <p data-t="pageLede"></p>
   </div>
-  <div class="ctl">
-    <div class="seg" role="group" aria-label="Design direction" id="dirSeg">
-      <button type="button" data-dir="a" aria-pressed="true" data-t="dirA"></button>
-      <button type="button" data-dir="b" aria-pressed="false" data-t="dirB"></button>
-    </div>
-    <div class="seg" role="group" aria-label="Language" id="langSeg">
-      <button type="button" data-lang="th" aria-pressed="true">ไทย</button>
-      <button type="button" data-lang="en" aria-pressed="false">English</button>
-    </div>
-  </div>
 </header>
 
 <main class="rail">
+  <!-- FIRST RUN -->
+  <figure class="p">
+    <div class="dev"><div class="scr">
+      <div class="status"><span>19:40</span><span>5G ▪▪▪</span></div>
+      <div class="body" style="gap:14px" id="ob">
+        <div class="mark" style="margin-top:8px"><svg class="sh"><use href="#i-shuttle"/></svg>Shuttle Party</div>
+        <h2 style="font-size:26px">ยินดีต้อนรับ<br><span class="muted" style="font-weight:600">Welcome</span></h2>
+        <div class="tm"><h3>ภาษา · Language</h3>
+          <button type="button" class="opt" data-lang="th">ไทย<small>Thai</small><span class="rd"></span></button>
+          <button type="button" class="opt" data-lang="en">English<small>อังกฤษ</small><span class="rd"></span></button>
+        </div>
+        <div class="tm"><h3 data-t="themeL"></h3><div class="ths" id="ths"></div></div>
+        <p class="small" style="margin:0" data-t="changeLater"></p>
+        <button class="btn pri" type="button" id="go" style="margin-top:auto;margin-bottom:22px" data-t="getStarted"></button>
+      </div>
+    </div></div>
+    <figcaption><b data-t="c0"></b><span data-t="c0s"></span></figcaption>
+  </figure>
+
   <!-- HOME -->
   <figure class="p">
     <div class="dev"><div class="scr">
@@ -338,7 +345,6 @@ body[data-dir=b] .pos{color:#1B6B3F}body[data-dir=b] .neg{color:#B3123A}
         </div>
         <div class="halves" id="halves"></div>
         <div class="court-row"><div class="strip" id="strip"></div></div>
-        <div class="call" id="call" aria-live="polite"></div>
         <div class="toast" id="toast" role="status"></div>
         <div class="done" id="done"><h2 id="doneT"></h2><p class="muted" id="doneS" style="margin:0"></p><button class="btn pri sm" type="button" id="again" data-t="again"></button></div>
       </div>
@@ -388,67 +394,67 @@ body[data-dir=b] .pos{color:#1B6B3F}body[data-dir=b] .neg{color:#B3123A}
 </main>
 
 <section class="notes">
-  <div><h3 data-t="nDir"></h3><div class="sw" id="sw"></div><p data-t="nDirP"></p></div>
-  <div><h3 data-t="cmpT"></h3><ul><li data-t="cmp1"></li><li data-t="cmp2"></li><li data-t="cmp3"></li><li data-t="cmp4"></li></ul></div>
-  <div><h3 data-t="nTry"></h3><ul><li data-t="try1"></li><li data-t="try2"></li><li data-t="try3"></li><li data-t="try4"></li></ul></div>
-  <div><h3 data-t="nAsk"></h3><ul><li data-t="ask1"></li><li data-t="ask2"></li><li data-t="ask3"></li></ul><p class="small" data-t="sample"></p></div>
+  <div><h3 data-t="nThemes"></h3><div id="sw"></div></div>
+  <div><h3 data-t="nChanged"></h3><ul><li data-t="ch1"></li><li data-t="ch2"></li><li data-t="ch3"></li></ul></div>
+  <div><h3 data-t="nTry"></h3><ul><li data-t="try0"></li><li data-t="try1"></li><li data-t="try2"></li><li data-t="try3"></li></ul></div>
+  <div><h3 data-t="nAsk"></h3><ul><li data-t="ask1"></li><li data-t="ask2"></li></ul><p class="small" data-t="sample"></p></div>
 </section>
 
 <script>
 {
 const T={
-th:{pageTitle:"Shuttle Party · ม็อกอัป v0.2",pageLede:"เทียบ 2 แนวทางดีไซน์ สลับได้ที่ปุ่มด้านขวา หน้าตั้งแมตช์และกระดานคะแนนกดได้จริง",
-dirA:"A · พื้นสนาม",dirB:"B · หลอดลูกแบด",
+th:{pageTitle:"Shuttle Party · ม็อกอัป v0.3",pageLede:"ครั้งแรกที่เปิดแอปจะให้เลือกภาษาและธีม (เขียวสนาม · สว่าง · มืด) ลองเลือกในหน้าจอแรกได้เลย ทั้งหน้าจะเปลี่ยนตาม หน้าตั้งแมตช์และกระดานคะแนนกดได้จริง",
+themeL:"ธีม",changeLater:"เปลี่ยนภาษาและธีมได้ทุกเมื่อในการตั้งค่า",getStarted:"เริ่มใช้งาน",
+thName:{green:["เขียวสนาม","แนะนำใต้ไฟสนาม"],light:["สว่าง","ที่สว่าง/กลางแจ้ง"],dark:["มืด","ประหยัดแบต"]},
 homeTitle:"นับแต้มแบดกับเพื่อน เห็นพร้อมกันทุกเครื่อง",homeLede:"เปิดก๊วน แชร์โค้ด แล้วใครก็กดนับแต้มได้",create:"เปิดก๊วนใหม่",joinLabel:"มีโค้ดจากเพื่อน?",scan:"สแกน QR",join:"เข้าร่วม",past:"ก๊วนที่ผ่านมา",matches:"แมตช์",
 today:"จ. 7 ธ.ค.",members:"10 คน · 2 คอร์ด",court:"คอร์ด",upnext:"คิวถัดไป",fair:"เล่นน้อยสุด · รอนานสุด",sendTo:"ตั้งแมตช์ลงคอร์ด 2",waiting:"รอคิว",games:"เกม",min:"นาที",
 tabs:["คอร์ด","คิว","ผู้เล่น","สถิติ"],live:"กำลังแข่ง",gameN:"เกม",oneGame:"เกมเดียว",pts:"แต้ม",watching:"4 เครื่อง · ทุกคนกดได้",undo:"ย้อน",
-interval:"พักครึ่ง 60 วิ",gamePoint:"เกมพอยต์",matchPoint:"แมตช์พอยต์",deuce:"ดิวส์",changeEnds:"เปลี่ยนแดน",tapHint:"แตะฝั่งที่ได้แต้ม",
-right:"ขวา",left:"ซ้าย",dedupe:"2 เครื่องกดแต้มเดียวกัน · นับ 1 แต้ม",team:"ทีม",wins:"ชนะ",again:"เริ่มแมตช์ใหม่",matchOver:"จบแมตช์",
-serveFrom:(s,c,r)=>`${s} เสิร์ฟจากช่อง${c?"ซ้าย":"ขวา"} → ${r}`,serviceOver:"เปลี่ยนมือเสิร์ฟ",
+interval:"พักครึ่ง 60 วิ",gamePoint:"เกมพอยต์",matchPoint:"แมตช์พอยต์",deuce:"ดิวส์",changeEnds:"เปลี่ยนแดน",
+right:"ขวา",left:"ซ้าย",dedupe:"2 เครื่องกดแต้มเดียวกัน · นับ 1 แต้ม",wins:"ชนะ",again:"เริ่มแมตช์ใหม่",matchOver:"จบแมตช์",
+serveFrom:(s,c,r)=>`${s} เสิร์ฟจาก${c?"ซ้าย":"ขวา"} → ${r}`,serviceOver:"เปลี่ยนมือ",
 setupT:"ตั้งแมตช์ · คอร์ด 2",singles:"เดี่ยว",doubles:"คู่",target:"แต้มต่อเกม (21 คือค่าหลัก)",gamesL:"จำนวนเกม",g1:"เกมเดียว",g3:"2 ใน 3 เกม",toss:"เสี่ยงทาย",servesFirst:"เสิร์ฟก่อน",start:"เริ่มแมตช์",
 rule:(c,m)=>`ต้องนำ 2 แต้ม · เพดาน ${c} · พักที่ ${m}`,started:(t,g)=>`เริ่มแล้ว · ${t} แต้ม · ${g===1?"เกมเดียว":"2 ใน 3"}`,
 final:"จบแล้ว",yellowTeam:"ทีมเหลือง",win21:"ชนะ 2–1",momentum:"เกม 3 แต้มต่อแต้ม",leadY:"เหลืองนำ",leadP:"ชมพูนำ",run:"แต้มติดยาวสุด (ต้น เสิร์ฟ)",srvWon:"ได้แต้มตอนเสิร์ฟเอง",longest:"แรลลี่ยาวสุด (ครั้ง)",minutes:"นาที",share:"แชร์",nextMatch:"เรียกคู่ถัดไปลงคอร์ด",nextOn2:"คู่ถัดไปที่คอร์ด 2",
 table:"ตารางก๊วน",tToday:"วันนี้",tAll:"ทั้งหมด",cPlayer:"ผู้เล่น",cWL:"ชนะ–แพ้",cPlayed:"แมตช์",tblNote:"เก็บทุกแมตช์ตั้งแต่ก๊วนแรก",
-c1:"1 · หน้าแรก",c1s:"เปิดก๊วน หรือกรอกโค้ด 4 ตัว / สแกน QR เข้าร่วม ไม่ต้องสมัครสมาชิก ใช้แค่ชื่อเล่น",
-c2:"2 · ล็อบบี้ก๊วน (2 คอร์ด + คิว)",c2s:"ทั้งสองคอร์ดดูได้ในหน้าเดียว คอร์ดเล็กบอกว่าใครยืนช่องไหน ใครเสิร์ฟ คิวแนะนำคู่ถัดไปให้อย่างยุติธรรม",
-c3:"3 · ตั้งแมตช์ (กดได้จริง)",c3s:"แต่ละทีมเลือกสีกีฬาสีเอง (ห้ามซ้ำกัน) แต้มต่อเกมเริ่มที่ 21 ปรับเองได้ 7–30 กดเริ่มแล้วกระดานคะแนนจะใช้ค่านี้ทันที",
-c4:"4 · กระดานคะแนน (กดได้จริง)",c4s_a:"แตะฝั่งที่ได้แต้ม แถบสนามด้านล่างบอกคนเสิร์ฟ (สีทึบ) และคนรับ (ขอบ) ตามช่องจริง กดฝั่งเดียวกันสองครั้งเร็ว ๆ = จำลอง 2 เครื่องกดพร้อมกัน",c4s_b:"แตะฝั่งที่ได้แต้ม บรรทัดล่างขานแบบผู้ตัดสิน: ใครเสิร์ฟจากช่องไหนไปหาใคร สกอร์ขานฝั่งเสิร์ฟก่อน กดฝั่งเดียวกันสองครั้งเร็ว ๆ = จำลอง 2 เครื่องกดพร้อมกัน",
-c5:"5 · สรุปแมตช์",c5s:"สกอร์ทุกเกม กราฟแต้มนำ ข้อมูลน่าสนใจ แล้วเรียกคู่ถัดไปได้ทันที",
-c6:"6 · ตารางก๊วน",c6s:"สถิติตลอดกาลของทุกคนในก๊วน เพราะเราเก็บผลทุกแมตช์ไว้",
-nDir_a:"แนวทาง A: กระดานพลิกบนพื้นสนาม",nDir_b:"แนวทาง B: ฉลากหลอดลูกแบด + ผู้ตัดสินขาน",
-nDirP_a:"พื้นเขียวเข้มแบบพื้นยางสนาม เส้นขาวแบบเส้นคอร์ด ตัวเลขบนการ์ดพลิกแบบป้ายคะแนนตามสนาม สีทีมเทเต็มฝั่ง จุดเด่นคือแถบสนามด้านล่างที่วางผู้เล่นไว้ในช่องจริง",
-nDirP_b:"พื้นขาวแบบหลอดลูกแบด ตัวเลขกว้างหนาสีน้ำเงินหมึก สีทีมเป็นแถบบน-ล่างแบบแถบบอกสปีดบนหลอด แทนการเทสีเต็มฝั่ง จุดเด่นคือบรรทัดขานแบบผู้ตัดสิน บอกเป็นประโยคเดียวว่าใครเสิร์ฟจากช่องไหนไปหาใคร",
-sw_a:[["#0F4B3A","เขียวพื้นสนาม"],["#F6F6F0","การ์ดตัวเลข"],["#F6C846","สีทีม (เลือกเอง)"]],sw_b:[["#F4F5F1","ขาวหลอด"],["#111A3A","น้ำเงินหมึก"],["#D7263D","แดงแถบ"],["#F6C846","สีทีม (เลือกเอง)"]],
-cmpT:"A กับ B ต่างกันตรงไหน",cmp1:"A ดีกว่าเมื่อ: เล่นตอนเย็นใต้ไฟสนาม วางมือถือบนม้านั่ง สีทีมเต็มฝั่งแยกฝั่งได้ทันทีจากระยะ 2–3 เมตร",cmp2:"B ดีกว่าเมื่อ: ที่สว่างหรือกลางแจ้ง (จอขาวสู้แสงได้ดีกว่า) และบรรทัดขานช่วยมือใหม่รู้ว่าใครเสิร์ฟโดยไม่ต้องอ่านแผนผัง",cmp3:"ข้อเสียของ B: สีทีมเป็นแค่แถบ ระยะไกลแยกฝั่งช้ากว่า A และจอขาวกินแบตมากกว่าบนจอ OLED",cmp4:"ผสมกันได้ เช่น โครง A + บรรทัดขานของ B หรือทำโหมดกลางวัน/กลางคืน",
-nTry:"ลองกดดู",try1:"ตั้งแมตช์: เปลี่ยนสีทีม แต้ม (เช่น 15) แล้วกดเริ่ม",try2:"แตะฝั่งที่ได้แต้ม ดูคนเสิร์ฟย้ายช่องตามกติกา",try3:"กดฝั่งเดียวกันเร็ว ๆ สองครั้ง ระบบนับแต้มเดียว",try4:"ถึงครึ่งทางในเกมสุดท้าย หรือจบเกม ฝั่งจะสลับตามการเปลี่ยนแดนจริง",
-nAsk:"อยากให้ช่วยตัดสินใจ",ask1:"เลือก A, B หรือผสม",ask2:"เพดานแต้ม = เป้า + 9 (21→30, 15→24, 11→20) แบบกติกา BWF โอเคไหม",ask3:"ไม่มีสีเขียวให้เลือก เพราะกลืนกับพื้นสนามในแบบ A",sample:"ชื่อและคะแนนทั้งหมดเป็นข้อมูลตัวอย่าง"},
-en:{pageTitle:"Shuttle Party · mockup v0.2",pageLede:"Two design directions to compare; switch at right. Match setup and the scoreboard are live.",
-dirA:"A · Court",dirB:"B · Shuttle tube",
+c0:"1 · ครั้งแรกที่เปิดแอป (กดได้จริง)",c0s:"เลือกภาษาก่อน (หน้าจอเปลี่ยนภาษาทันที) แล้วเลือกธีมจากตัวอย่างจริง จำค่าไว้ในเครื่อง ครั้งต่อไปเข้าหน้าแรกเลย",
+c1:"2 · หน้าแรก",c1s:"เปิดก๊วน หรือกรอกโค้ด 4 ตัว / สแกน QR เข้าร่วม ไม่ต้องสมัครสมาชิก ใช้แค่ชื่อเล่น",
+c2:"3 · ล็อบบี้ก๊วน (2 คอร์ด + คิว)",c2s:"ทั้งสองคอร์ดดูได้ในหน้าเดียว คอร์ดเล็กบอกว่าใครยืนช่องไหน ใครเสิร์ฟ คิวแนะนำคู่ถัดไปให้อย่างยุติธรรม",
+c3:"4 · ตั้งแมตช์ (กดได้จริง)",c3s:"แต่ละทีมเลือกสีกีฬาสีเอง (ห้ามซ้ำกัน) แต้มต่อเกมเริ่มที่ 21 ปรับเองได้ 7–30 กดเริ่มแล้วกระดานคะแนนจะใช้ค่านี้ทันที",
+c4:"5 · กระดานคะแนน (กดได้จริง)",c4s:"แตะฝั่งที่ได้แต้ม แถบบนขานแบบผู้ตัดสินว่าใครเสิร์ฟจากช่องไหนไปหาใคร แถบสนามล่างวางทุกคนไว้ในช่องจริง กดฝั่งเดียวกันสองครั้งเร็ว ๆ = จำลอง 2 เครื่องกดพร้อมกัน",
+c5:"6 · สรุปแมตช์",c5s:"สกอร์ทุกเกม กราฟแต้มนำ ข้อมูลน่าสนใจ แล้วเรียกคู่ถัดไปได้ทันที",
+c6:"7 · ตารางก๊วน",c6s:"สถิติตลอดกาลของทุกคนในก๊วน เพราะเราเก็บผลทุกแมตช์ไว้",
+nThemes:"3 ธีม เลย์เอาต์เดียวกัน",
+themeNote:{green:"ตัวตนหลักของแอป พื้นยางสนามกับเส้นคอร์ด อ่านง่ายใต้ไฟสนามตอนเย็น",light:"สีจากแนวทาง B (ขาวหลอดลูก น้ำเงินหมึก) สู้แสงจ้า/กลางแจ้งได้ดีสุด",dark:"เทาเกือบดำ จุด live สีแดง ประหยัดแบตบนจอ OLED แสงไม่จ้าในที่มืด"},
+nChanged:"เปลี่ยนอะไรจาก v0.2",ch1:"A กับ B รวมเป็นเลย์เอาต์เดียว ธีมเปลี่ยนแค่สี ไม่ต้องดูแล 3 ดีไซน์",ch2:"บรรทัดขานแบบผู้ตัดสินของ B ย้ายมาอยู่แถบบนของกระดานคะแนน",ch3:"สีทีมยังเทเต็มฝั่งทุกธีม เพราะแยกฝั่งจากระยะไกลได้ดีที่สุด",
+nTry:"ลองกดดู",try0:"หน้าจอแรก: เลือกภาษาและธีม ทั้งหน้าเปลี่ยนตามทันที",try1:"ตั้งแมตช์: เปลี่ยนสีทีม แต้ม (เช่น 15) แล้วกดเริ่ม",try2:"แตะฝั่งที่ได้แต้ม ดูแถบบนขานคนเสิร์ฟ",try3:"กดฝั่งเดียวกันเร็ว ๆ สองครั้ง ระบบนับแต้มเดียว",
+nAsk:"อยากให้ช่วยตัดสินใจ",ask1:"ให้หน้าแรกเลือกไว้ล่วงหน้าตามเครื่องไหม (ภาษาเครื่อง, โหมดมืดของระบบ) หรือเริ่มที่ไทย + เขียวสนามเสมอ",ask2:"เพดานแต้มของแต้มกำหนดเอง: เป้า + 9 หรือให้ปิดได้",sample:"ชื่อและคะแนนทั้งหมดเป็นข้อมูลตัวอย่าง"},
+en:{pageTitle:"Shuttle Party · mockup v0.3",pageLede:"On first launch the app asks for language and theme (Court green · Light · Dark). Pick them on the first screen; the whole page follows. Match setup and the scoreboard are live.",
+themeL:"Theme",changeLater:"Change language and theme anytime in Settings.",getStarted:"Get started",
+thName:{green:["Court green","Best under court lights"],light:["Light","Bright rooms, outdoors"],dark:["Dark","Saves battery"]},
 homeTitle:"Keep badminton score with friends, live on every phone",homeLede:"Start a party, share the code, and anyone can score.",create:"Start a party",joinLabel:"Got a code from a friend?",scan:"Scan QR",join:"Join",past:"Past parties",matches:"matches",
 today:"Mon 7 Dec",members:"10 people · 2 courts",court:"Court",upnext:"Up next",fair:"fewest games · longest wait",sendTo:"Set up on Court 2",waiting:"Waiting",games:"games",min:"min",
 tabs:["Courts","Queue","Players","Stats"],live:"Live",gameN:"Game",oneGame:"1 game",pts:"pts",watching:"4 phones · anyone can score",undo:"Undo",
-interval:"Interval · 60 s",gamePoint:"Game point",matchPoint:"Match point",deuce:"Deuce",changeEnds:"Change ends",tapHint:"Tap the side that won the rally",
-right:"R",left:"L",dedupe:"Two phones tapped the same rally · counted once",team:"",wins:"wins",again:"New match",matchOver:"Match over",
-serveFrom:(s,c,r)=>`${s} serves from the ${c?"left":"right"} → ${r}`,serviceOver:"Service over",
+interval:"Interval · 60 s",gamePoint:"Game point",matchPoint:"Match point",deuce:"Deuce",changeEnds:"Change ends",
+right:"R",left:"L",dedupe:"Two phones tapped the same rally · counted once",wins:"wins",again:"New match",matchOver:"Match over",
+serveFrom:(s,c,r)=>`${s} serves ${c?"left":"right"} → ${r}`,serviceOver:"Service over",
 setupT:"Match setup · Court 2",singles:"Singles",doubles:"Doubles",target:"Points per game (21 is the default)",gamesL:"Games",g1:"1 game",g3:"Best of 3",toss:"Toss",servesFirst:"serves first",start:"Start match",
 rule:(c,m)=>`Win by 2 · capped at ${c} · interval at ${m}`,started:(t,g)=>`Started · ${t} points · ${g===1?"1 game":"best of 3"}`,
 final:"Final",yellowTeam:"Yellow team",win21:"win 2–1",momentum:"Game 3, rally by rally",leadY:"Yellow ahead",leadP:"Pink ahead",run:"Longest run (Ton serving)",srvWon:"Points won on own serve",longest:"Longest rally (shots)",minutes:"Minutes",share:"Share",nextMatch:"Call next match",nextOn2:"Next on Court 2",
 table:"Party table",tToday:"Today",tAll:"All time",cPlayer:"Player",cWL:"W–L",cPlayed:"Played",tblNote:"Every match kept since the first party",
-c1:"1 · Home",c1s:"Start a party, or join with a 4-character code or QR. No sign-up, just a nickname.",
-c2:"2 · Party lobby (2 courts + queue)",c2s:"Both courts on one screen. The mini court shows who stands in which box and who serves. The queue suggests the next match fairly.",
-c3:"3 · Match setup (live, try it)",c3s:"Each team picks its sports-day colour (no duplicates). Points per game starts at 21 and can be set from 7 to 30. Start applies it to the scoreboard.",
-c4:"4 · Scoreboard (live, try it)",c4s_a:"Tap the side that won. The court strip marks the server (filled) and receiver (outlined) in their real boxes. Two fast taps on one side simulate two phones tapping at once.",c4s_b:"Tap the side that won. The bottom line calls it like an umpire: who serves from which box to whom, score called server-first. Two fast taps on one side simulate two phones at once.",
-c5:"5 · Match summary",c5s:"Every game score, the lead chart, a few facts, then call the next match straight away.",
-c6:"6 · Party table",c6s:"All-time standings for the group, since every result is kept.",
-nDir_a:"Direction A: the flip scoreboard on the court",nDir_b:"Direction B: the shuttle-tube label + the umpire's call",
-nDirP_a:"A deep court-mat green ground with white court lines, digits on flip cards like a club scoreboard, team colours filling each side. Its signature is the court strip that puts every player in their real service box.",
-nDirP_b:"A white ground like a shuttle tube, wide heavy ink-navy numerals, team colours as bands top and bottom like a tube's speed bands instead of filling each side. Its signature is the umpire-call line: one sentence saying who serves from which box to whom.",
-sw_a:[["#0F4B3A","Court green"],["#F6F6F0","Flip card"],["#F6C846","Team colour (picked)"]],sw_b:[["#F4F5F1","Tube white"],["#111A3A","Ink navy"],["#D7263D","Band red"],["#F6C846","Team colour (picked)"]],
-cmpT:"How A and B differ",cmp1:"A wins: evenings under court lights, phone on the bench; full-colour sides read instantly from 2–3 m.",cmp2:"B wins: bright rooms or outdoors (a white screen holds up in glare), and the spoken-style call tells beginners who serves without reading a diagram.",cmp3:"B's cost: team colour is only a band, so sides are slower to tell apart from a distance, and a white screen uses more battery on OLED phones.",cmp4:"They can mix, e.g. A's layout with B's call line, or a day/night mode.",
-nTry:"Try it",try1:"Match setup: change team colours and points (e.g. 15), then Start.",try2:"Tap the side that won and watch the server change box by the rules.",try3:"Tap one side twice fast: it counts once.",try4:"At the midpoint of the last game, or after a game, the sides swap like real ends.",
-nAsk:"Decisions for you",ask1:"Pick A, B, or a mix.",ask2:"Cap = target + 9 (21→30, 15→24, 11→20), following BWF. OK?",ask3:"Green isn't offered as a team colour because it disappears on A's court ground.",sample:"All names and scores are sample data."}};
-let L="th",D="a";
-const tr=k=>T[L][k+"_"+D]??T[L][k];
+c0:"1 · First launch (live, try it)",c0s:"Language first (the screen switches straight away), then a theme picked from real previews. Saved on the phone, so next time it opens on Home.",
+c1:"2 · Home",c1s:"Start a party, or join with a 4-character code or QR. No sign-up, just a nickname.",
+c2:"3 · Party lobby (2 courts + queue)",c2s:"Both courts on one screen. The mini court shows who stands in which box and who serves. The queue suggests the next match fairly.",
+c3:"4 · Match setup (live, try it)",c3s:"Each team picks its sports-day colour (no duplicates). Points per game starts at 21 and can be set from 7 to 30. Start applies it to the scoreboard.",
+c4:"5 · Scoreboard (live, try it)",c4s:"Tap the side that won. The top bar calls it like an umpire: who serves from which box to whom. The court strip puts everyone in their real box. Two fast taps on one side simulate two phones at once.",
+c5:"6 · Match summary",c5s:"Every game score, the lead chart, a few facts, then call the next match straight away.",
+c6:"7 · Party table",c6s:"All-time standings for the group, since every result is kept.",
+nThemes:"3 themes, one layout",
+themeNote:{green:"The app's identity: court-mat green with court lines. Easiest to read under evening court lights.",light:"Direction B's colours (tube white, ink navy). Holds up best in glare and outdoors.",dark:"Near-black graphite with a red live dot. Saves battery on OLED and stays dim in a dark room."},
+nChanged:"What changed from v0.2",ch1:"A and B merged into one layout; a theme changes colour only, so there aren't three designs to maintain.",ch2:"B's umpire-call line moved into the scoreboard's top bar.",ch3:"Team colours still fill each side in every theme, because that's what reads best from a distance.",
+nTry:"Try it",try0:"First screen: pick a language and theme; the whole page follows.",try1:"Match setup: change team colours and points (e.g. 15), then Start.",try2:"Tap the side that won; the top bar calls the server.",try3:"Tap one side twice fast: it counts once.",
+nAsk:"Decisions for you",ask1:"Should the first screen pre-select from the phone (its language and system dark mode), or always start on Thai + Court green?",ask2:"Score cap for custom targets: target + 9, or allow turning it off?",sample:"All names and scores are sample data."}};
+let L="th",TH="green";
+const tr=k=>T[L][k];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const flip=(n,cls="")=>{const s=cls.startsWith("big")?String(n):String(n).padStart(2," ");return `<span class="flip num ${cls}">${[...s].map(d=>`<span class="fc${d===" "?" blank":""}">${d===" "?"0":d}</span>`).join("")}</span>`};
@@ -500,7 +506,7 @@ function stateText(){
   for(const t of [0,1]){const a=st.sc[t]+1,b=st.sc[1-t];
     if((a>=cfg.target&&a-b>=2)||a===cap())return tr(st.g[t]===need()-1?"matchPoint":"gamePoint")+" · "+cName(cfg.col[t])}
   if(st.sc[0]===st.sc[1]&&st.sc[0]>=cfg.target-1)return tr("deuce");
-  return tr("tapHint");
+  const c=parity();return (st.so?tr("serviceOver")+" · ":"")+T[L].serveFrom(nameAt(st.srv,c),c,nameAt(1-st.srv,c));
 }
 function render(flipT){
   const order=st.ends?[1,0]:[0,1],sv=st.srv,o=1-sv,c=parity(),scr=$("#sbScr");
@@ -508,15 +514,11 @@ function render(flipT){
   $("#sbCourt").textContent=court;
   $("#gameLbl").textContent=`· ${cfg.games===1?tr("oneGame"):tr("gameN")+" "+st.gn} · ${cfg.target} ${tr("pts")}`;
   $("#state").textContent=stateText();
-  const pills=t=>[0,1].map(ci=>{const n=nameAt(t,ci);if(!n)return"";const S=t===sv&&ci===c,R=t!==sv&&ci===c;
-    return `<span class="pill${S?" srv":""}${R?" rcv":""}">${S?sh:""}<small>${tr(ci?"left":"right")}</small>${esc(n)}</span>`}).join("");
   $("#halves").innerHTML=order.map(t=>{const k=t?"B":"A";return `<button class="tap" type="button" data-team="${t}" style="--t:var(--${k});--ti:var(--${k}-ink)" aria-label="${esc(cName(cfg.col[t]))} +1">
     <span class="who">${esc(P[t].join(" + "))}<span class="g">${Array.from({length:need()},(_,i)=>`<i class="${st.g[t]>i?"w":""}"></i>`).join("")}</span></span>
-    ${flip(st.sc[t],"big"+(flipT===t?" fl":""))}<span class="pills">${pills(t)}</span></button>`}).join("");
+    ${flip(st.sc[t],"big"+(flipT===t?" fl":""))}</button>`}).join("");
   if(flipT!=null)document.querySelectorAll(".fl .fc").forEach(e=>e.classList.add("go"));
   $("#strip").innerHTML=strip({teams:order,col:["A","B"],pos:[0,1].map(t=>[nameAt(t,0),nameAt(t,1)]),srv:{t:sv,c}});
-  $("#call").innerHTML=st.done?`<span>${esc(tr("matchOver"))}</span>`:
-    `<span>${st.so?esc(tr("serviceOver"))+" · ":""}${esc(T[L].serveFrom(nameAt(sv,c),c,nameAt(o,c)))}</span><b class="num">${st.sc[sv]}–${st.sc[o]}</b>`;
   $("#done").classList.toggle("on",st.done);
   if(st.done){const w=st.g[0]===need()?0:1;$("#doneT").textContent=`${cName(cfg.col[w])} ${tr("wins")} ${st.g[w]}–${st.g[1-w]}`;$("#doneS").textContent=st.gs.map(s=>s.join("–")).join(" · ")}
   $("#undo").disabled=!hist.length;
@@ -580,7 +582,7 @@ function mom(){
   const r="AABBBABAAABBAAAAAAABABBABAABBABBAAB";let v=0;const pts=[0];for(const c of r){v+=c==="A"?1:-1;pts.push(v)}
   const W=324,H=120,mx=Math.max(...pts.map(Math.abs))+1,x=i=>i/(pts.length-1)*W,y=v=>H/2-v/mx*(H/2-6);
   const line=pts.map((p,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join("");
-  const ink=D==="b"?"#111A3A":"#F3F6F1",zero=D==="b"?"rgba(17,26,58,.35)":"rgba(255,255,255,.35)";
+  const cs=getComputedStyle(document.body),ink=cs.getPropertyValue("--ink").trim(),zero=cs.getPropertyValue("--line").trim();
   $("#mom").innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="lead chart">
    <defs><clipPath id="up"><rect width="${W}" height="${H/2}"/></clipPath><clipPath id="dn"><rect y="${H/2}" width="${W}" height="${H/2}"/></clipPath></defs>
    <line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="${zero}" stroke-dasharray="3 4"/>
@@ -591,21 +593,24 @@ function mom(){
 }
 
 function all(){
-  document.documentElement.lang=L;document.body.dataset.dir=D;
+  document.documentElement.lang=L;document.body.dataset.theme=TH;
   document.querySelectorAll("[data-t]").forEach(e=>{const v=tr(e.dataset.t);if(typeof v==="string")e.textContent=v});
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===L));
-  document.querySelectorAll("[data-dir]").forEach(b=>b.tagName==="BUTTON"&&b.setAttribute("aria-pressed",b.dataset.dir===D));
-  $("#sw").innerHTML=tr("sw").map(([c,n])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
+  const SW={green:["#0F4B3A","#14583F","#F6F6F0","#F6C846"],light:["#F4F5F1","#111A3A","#D7263D","#F6C846"],dark:["#15171A","#2B3036","#FF5A5F","#F6C846"]};
+  $("#sw").innerHTML=Object.keys(SW).map(k=>`<p style="margin:0 0 4px;color:var(--ink);font-weight:600">${esc(tr("thName")[k][0])}</p><div class="sw">${SW[k].map(c=>`<span><i style="background:${c}"></i></span>`).join("")}</div><p>${esc(tr("themeNote")[k])}</p>`).join("");
+  $("#ths").innerHTML=["green","light","dark"].map(k=>`<button type="button" class="th" data-th="${k}" aria-pressed="${TH===k}"><span class="pv" data-theme="${k}"><span class="pvb"></span><span class="pvh"><span style="background:var(--A)">${flip(14)}</span><span style="background:var(--B)">${flip(11)}</span></span><span class="pvs"></span></span><span class="tl">${esc(tr("thName")[k][0])}<small>${esc(tr("thName")[k][1])}</small></span></button>`).join("");
   $("#past").innerHTML=past.map(([n,dt,de,m,wl])=>`<div class="it"><div class="sp"><div class="t">${esc(n)}</div><div class="s">${L==="th"?dt:de} · ${m} ${tr("matches")}</div></div><span class="rec">${wl}</span></div>`).join("");
   $("#tbl").innerHTML=table.map(([n,w,l,d,p],i)=>`<tr class="${i===2?"me":""}"><td class="rk">${i+1}</td><td>${esc(n)}</td><td class="n">${w}–${l}</td><td class="n ${d[0]==="+"?"pos":"neg"}">${d}</td><td class="n">${p}</td></tr>`).join("");
   $("#tabs1").innerHTML=tabs(0);$("#tabs2").innerHTML=tabs(3);
   lobby();mom();renderSetup();render();
 }
-$("#langSeg").addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(b){L=b.dataset.lang;all()}});
-$("#dirSeg").addEventListener("click",e=>{const b=e.target.closest("[data-dir]");if(b){D=b.dataset.dir;try{location.hash="direction-"+D}catch(_){}all()}});
-const fromHash=()=>{if(location.hash==="#direction-b")D="b";else if(location.hash==="#direction-a")D="a"};
-addEventListener("hashchange",()=>{fromHash();all()});
-fromHash();seed();all();
+$("#ob").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.lang){L=b.dataset.lang;all()}
+  else if(b.dataset.th){TH=b.dataset.th;all()}
+  else if(b.id==="go"){try{localStorage.setItem("sp-prefs",JSON.stringify({lang:L,theme:TH}))}catch(_){}
+    document.querySelectorAll("figure")[1].scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center",inline:"center"})}});
+try{const pf=JSON.parse(localStorage.getItem("sp-prefs")||"null");if(pf){L=pf.lang==="en"?"en":"th";TH=["green","light","dark"].includes(pf.theme)?pf.theme:"green"}}catch(_){}
+seed();all();
 }
 </script>
 </body>
