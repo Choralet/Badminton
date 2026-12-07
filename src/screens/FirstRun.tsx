@@ -43,6 +43,7 @@ export function SettingsBody({ onDone }: { onDone: () => void }) {
       </div>
       <LangPicker value={prefs.lang} onChange={(lang) => update({ lang })} />
       <ThemePicker value={prefs.theme} onChange={(theme) => update({ theme })} />
+      <p className="small">Shuttle Party · {__BUILD__}</p>
     </>
   );
 }
