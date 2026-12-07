@@ -174,15 +174,17 @@ p{margin:0}
 .tap{border:0;padding:12px 14px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--t);color:var(--ti);position:relative;user-select:none;-webkit-user-select:none}
 .tap:active{filter:brightness(.94)}
 .tap:disabled{cursor:default}
-.tap .who{position:absolute;top:10px;left:14px;right:14px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;white-space:nowrap}
-.tap .who .nm{overflow:hidden;text-overflow:ellipsis}
+.tap .who{position:absolute;top:clamp(10px,3vh,20px);left:18px;right:18px;display:flex;align-items:center;gap:10px;font-weight:800;white-space:nowrap;container-type:inline-size}
+/* Big enough to read from across the court; long names shrink to fit the half (about .56em per character), ellipsis as a last resort. */
+.tap .who .nm{overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;line-height:1.15;font-size:clamp(14px,min(7.5vh,4.2vw),48px);font-size:min(clamp(24px,min(7.5vh,4.2vw),48px),calc((100cqi - 56px) / (var(--len,10) * .56)))}
 .tap .who .g{margin-left:auto;display:flex;gap:5px;flex:none}
-.tap .who .g i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;display:block}
+.tap .who .g i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;display:block}
 .tap .who .g i.w{background:currentColor}
 .tap .big{font-size:min(26vw,30vh,190px)}
 .tap .hint{position:absolute;bottom:10px;font-size:13px;font-weight:600;opacity:.7}
 .court-row{flex:none;padding:10px max(14px,env(safe-area-inset-right)) calc(12px + var(--safe-b)) max(14px,env(safe-area-inset-left));background:var(--court)}
-.court-row .strip .box{min-height:30px;font-size:13px}
+.court-row .strip .box{min-height:clamp(36px,10vh,52px);font-size:clamp(16px,4.6vh,22px);font-weight:700}
+.court-row .strip .box .side{font-size:.7em}
 .toast{position:fixed;left:50%;top:64px;transform:translate(-50%,-8px);opacity:0;background:var(--card);color:var(--card-ink);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;max-width:calc(100vw - 32px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);z-index:30}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .offline{background:var(--neg);color:#1E1704;font-size:13px;font-weight:600;text-align:center;padding:3px 12px}

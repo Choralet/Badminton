@@ -219,7 +219,7 @@ function Board({ code, match, events, onBack }: { code: string; match: MatchDoc;
             disabled={s.status === 'done'}
           >
             <span className="who">
-              <span className="nm">{teamNames(match, team)}</span>
+              <span className="nm" style={{ '--len': teamNames(match, team).length } as CSSProperties}>{teamNames(match, team)}</span>
               {need > 1 && (
                 <span className="g" aria-label={`${s.games[team]}`}>
                   {Array.from({ length: need }, (_, i) => <i key={i} className={s.games[team] > i ? 'w' : ''} />)}
