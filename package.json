@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore --project demo-shuttle 'vitest run --config vitest.rules.config.ts'",
-    "e2e": "firebase emulators:exec --only firestore,auth --project demo-shuttle 'node tests/e2e.mjs'"
+    "e2e": "firebase emulators:exec --only firestore,auth --project demo-shuttle 'node tests/e2e.mjs'",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",

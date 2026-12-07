@@ -1,6 +1,6 @@
 import { usePrefsCtx } from '../ctx';
 import { useT } from '../i18n';
-import { Shuttle } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import { LangPicker, ThemePicker } from './Pickers';
 
 /** First launch: language and theme, pre-selected from the phone's own settings. */
@@ -11,7 +11,7 @@ export function FirstRun() {
     <main className="page">
       <div className="body" style={{ gap: 18 }}>
         <div className="mark" style={{ marginTop: 8 }}>
-          <Shuttle />
+          <Logo />
           Shuttle Party
         </div>
         <h1 style={{ fontSize: 26 }}>

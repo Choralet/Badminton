@@ -4,7 +4,8 @@ import { isCode } from '../data/model';
 import { usePrefsCtx } from '../ctx';
 import { useT } from '../i18n';
 import { go } from '../router';
-import { Icon, Shuttle } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import { errText, SettingsButton } from './common';
 
 export function Home() {
@@ -53,7 +54,7 @@ export function Home() {
       <div className="body">
         <div className="row">
           <div className="mark sp">
-            <Shuttle />
+            <Logo />
             Shuttle Party
           </div>
           <SettingsButton />

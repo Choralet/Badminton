@@ -14,6 +14,7 @@ npm run test:rules  # Firestore security rules against the emulator (needs Java)
 npm run e2e         # two phones, one party, against the emulators (needs Playwright + Chromium)
 npm run dev         # dev server on the real Firebase project
 npm run build       # typecheck + production build into dist/
+npm run icons       # redraw favicon + home-screen icons from scripts/logo.mjs (needs Playwright)
 ```
 
 To develop without touching real data, run the emulators and point the app at them:

@@ -5,7 +5,7 @@ import { useMembership, useParty } from '../data/hooks';
 import { usePrefsCtx } from '../ctx';
 import { useT } from '../i18n';
 import type { Route } from '../router';
-import { Shuttle } from '../ui/Icon';
+import { Logo } from '../ui/Logo';
 import { errText, SettingsButton } from './common';
 import { Lobby } from './Lobby';
 import { Setup } from './Setup';
@@ -85,7 +85,7 @@ function JoinGate({ code, onJoined }: { code: string; onJoined: () => void }) {
       <div className="body">
         <div className="row">
           <a className="mark sp" href="#/" style={{ color: 'inherit', textDecoration: 'none' }}>
-            <Shuttle />
+            <Logo />
             Shuttle Party
           </a>
           <SettingsButton />
