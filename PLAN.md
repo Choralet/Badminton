@@ -4,7 +4,7 @@ A web app for keeping badminton scores with friends. One person opens a **party*
 
 Status: **mockup stage** (`mockups/index.html`). Nothing else is built yet.
 
-**Decided (7 Dec 2026):** Firebase · anyone in the party can score · singles and doubles · 2 courts (so the queue moves into Phase 1) · Thai + English · scores kept permanently (no expiry).
+**Decided (7 Dec 2026):** Firebase on the free Spark plan, no billing account (see §6b) · anyone in the party can score · singles and doubles · 2 courts (so the queue moves into Phase 1) · Thai + English · scores kept permanently (no expiry).
 **Also decided:** name stays **Shuttle Party** · each team picks a sports-day colour at match setup (no duplicates) · points per game default 21 with a custom target (7–30), win by 2, cap = target + 9 (max 30), interval at half the target; 1 game or best of 3.
 **Still open:** visual direction A or B (both in the mockup).
 
@@ -102,6 +102,30 @@ Frontend (any option): **React + Vite + TypeScript**, PWA plugin, deploy as a st
 | **C. Cloudflare Durable Objects / PartyKit** | One authoritative server per party (natural "room" fit) | DIY | DIY storage | Very cheap, low latency | Most code to write. Best if you want to learn backend/realtime. |
 
 **Recommendation: A (Firebase) for Phase 1–2.** The offline queue is the feature hardest to build yourself and the one the gym scene needs most. Because the event-log design keeps the data portable, moving to B for SQL ratings later is a migration, not a rewrite.
+
+## 6b. Running on Firebase for free (Spark plan) — decided
+
+**Rule:** the project stays on the free **Spark** plan with **no billing account linked**. Without a billing account Google has nothing to charge; if a free limit is hit, that service pauses until its quota resets rather than billing. Upgrading to Blaze only happens if someone links a billing account (including by enabling a paid Google Cloud service in the Cloud console), so we never do that.
+
+**What we use (all on Spark):** Firestore, Anonymous Auth, classic Firebase Hosting. The app is a static site, so GitHub Pages or Cloudflare Pages would also work as a free host.
+**What we avoid (Blaze-only on new projects):** Cloud Functions, Cloud Storage, App Hosting. Nothing in the design needs a server: rules are enforced by Firestore security rules, and the share card is drawn on the phone.
+
+**Budget check (Firestore free quota: 50k reads and 20k writes per day, reset daily at midnight US Pacific = 15:00 Bangkok, i.e. before an evening session):**
+
+| One evening | Estimate |
+|---|---|
+| Matches | 2 courts × ~10 = 20 |
+| Rallies | ~100 per match → ~2,000 |
+| Writes (event + court summary per rally) | ~4,000 of 20,000 |
+| Reads (each rally reaches every listening phone, ~10) | ~20,000 of 50,000 |
+
+Comfortable for one session a day, with about 2× headroom. Reads scale with *rallies × phones watching*, so the design keeps that product small:
+- The lobby listens to one small summary doc per court, never to rally lists.
+- Only the open scoreboard listens to a match's rally events.
+- History and the party table read one result doc per finished match (scores plus totals written at match end), never replaying old rallies.
+- A phone that loses the connection, or hits the quota, keeps scoring locally and syncs later.
+
+**Alternative if it ever gets tight:** Firebase Realtime Database (also free on Spark) charges by bandwidth (10 GB/month) and caps at 100 simultaneous connections, instead of counting reads. That gives more room for many phones watching live taps, but its offline queue on the web doesn't survive a page reload. Firestore's does, so Firestore stays the default.
 
 ## 7. Data model (Firestore-shaped; maps 1:1 to tables in B)
 
