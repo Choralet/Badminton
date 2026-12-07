@@ -9,16 +9,22 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-shuttle 'vitest run --config vitest.rules.config.ts'",
+    "e2e": "firebase emulators:exec --only firestore,auth --project demo-shuttle 'node tests/e2e.mjs'"
   },
   "dependencies": {
+    "firebase": "^12.19.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "firebase-tools": "^15.38.1",
     "typescript": "~5.9.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

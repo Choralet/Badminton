@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Shuttle Party security rules.
+// Model: knowing a party's 4-character code lets you join it with a nickname (anonymous auth).
+// Only members can read or write anything inside a party.
+// Rally events are create-only: two phones writing the same rally number cannot overwrite
+// each other, which is how a duplicate tap ends up counted once.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function partyPath(code) { return /databases/$(db)/documents/parties/$(code); }
+    function isMember(code) {
+      return signedIn() && exists(/databases/$(db)/documents/parties/$(code)/members/$(request.auth.uid));
+    }
+    function isText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /parties/{code} {
+      // Anyone signed in may look up a code (to join it); nobody may list parties.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{4}$')
+        && request.resource.data.keys().hasOnly(['code', 'name', 'createdBy', 'createdAt'])
+        && request.resource.data.code == code
+        && isText(request.resource.data.name, 1, 40)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember(code) && onlyChanged(['name']) && isText(request.resource.data.name, 1, 40);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(code) || (signedIn() && uid == request.auth.uid);
+        allow create: if signedIn() && uid == request.auth.uid
+          && existsAfter(partyPath(code))
+          && request.resource.data.keys().hasOnly(['nickname', 'joinedAt'])
+          && isText(request.resource.data.nickname, 1, 24)
+          && request.resource.data.joinedAt == request.time;
+        allow update: if signedIn() && uid == request.auth.uid
+          && onlyChanged(['nickname']) && isText(request.resource.data.nickname, 1, 24);
+        allow delete: if false;
+      }
+
+      match /players/{pid} {
+        allow read: if isMember(code);
+        allow create: if isMember(code)
+          && request.resource.data.keys().hasOnly(['name', 'createdBy', 'createdAt', 'checkedIn', 'checkedInAt'])
+          && isText(request.resource.data.name, 1, 24)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.checkedIn is bool;
+        allow update: if isMember(code)
+          && onlyChanged(['name', 'checkedIn', 'checkedInAt'])
+          && isText(request.resource.data.name, 1, 24)
+          && request.resource.data.checkedIn is bool;
+        allow delete: if false;
+      }
+
+      match /matches/{mid} {
+        allow read: if isMember(code);
+        allow create: if isMember(code)
+          && request.resource.data.court in [1, 2]
+          && request.resource.data.kind in ['singles', 'doubles']
+          && request.resource.data.target is int
+          && request.resource.data.target >= 7 && request.resource.data.target <= 30
+          && request.resource.data.games in [1, 3]
+          && request.resource.data.firstServer in [0, 1]
+          && request.resource.data.status == 'live'
+          && request.resource.data.createdBy == request.auth.uid;
+        // Config is fixed once a match starts; only the live summary and the outcome change.
+        allow update: if isMember(code)
+          && onlyChanged(['live', 'status', 'result', 'endedAt'])
+          && request.resource.data.status in ['live', 'done', 'abandoned'];
+        allow delete: if false;
+
+        match /events/{seq} {
+          allow read: if isMember(code);
+          // Create-only. A second write to the same rally number is an update, which is denied.
+          allow create: if isMember(code)
+            && request.resource.data.seq is int && request.resource.data.seq >= 1
+            && seq == string(request.resource.data.seq)
+            && request.resource.data.by == request.auth.uid
+            && (
+              (request.resource.data.type == 'point'
+                && request.resource.data.team in [0, 1]
+                && request.resource.data.keys().hasOnly(['seq', 'type', 'team', 'by', 'at']))
+              || (request.resource.data.type == 'undo'
+                && request.resource.data.target is int
+                && request.resource.data.keys().hasOnly(['seq', 'type', 'target', 'by', 'at']))
+            );
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}

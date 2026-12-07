@@ -1,0 +1,214 @@
+// Two-phone end-to-end check against the local emulators.
+// Run: npm run e2e   (starts the emulators, and Vite inside this script)
+// Or, with both already running: node tests/e2e.mjs [baseUrl] [shotDir]
+import { createRequire } from 'node:module';
+// Uses a globally installed Playwright (require honours NODE_PATH; ESM import doesn't).
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { mkdirSync } from 'node:fs';
+
+// With no URL, start Vite here, pointed at the emulators.
+let server = null;
+if (!process.argv[2]) {
+  process.env.VITE_EMULATORS = '1';
+  const { createServer } = await import('vite');
+  server = await createServer({ server: { port: 5199, host: '127.0.0.1', strictPort: true }, logLevel: 'warn' });
+  await server.listen();
+}
+const BASE = process.argv[2] || 'http://127.0.0.1:5199/';
+const SHOTS = process.argv[3] || 'tests/screens';
+mkdirSync(SHOTS, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
+const ctxA = await browser.newContext(phone);
+const ctxB = await browser.newContext(phone);
+const A = await ctxA.newPage();
+const B = await ctxB.newPage();
+for (const [n, p] of [['A', A], ['B', B]]) {
+  p.on('pageerror', (e) => console.log(`[${n} pageerror]`, e.message));
+  p.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && !/INTERNET_DISCONNECTED/.test(m.text()) && console.log(`[${n} console]`, m.text().slice(0, 200)));
+}
+const shot = (p, name) => p.screenshot({ path: `${SHOTS}/${name}.png` });
+
+/** Score of each team (team 0 first), whichever end each team is at. */
+async function scores(p) {
+  const read = async (t) => Number(/\((\d+)\)$/.exec(await p.locator(`.tap[data-team="${t}"]`).getAttribute('aria-label'))[1]);
+  return [await read(0), await read(1)];
+}
+async function waitScores(p, want, ms = 5000) {
+  const end = Date.now() + ms;
+  let got;
+  while (Date.now() < end) {
+    got = await scores(p);
+    if (got[0] === want[0] && got[1] === want[1]) return got;
+    await sleep(100);
+  }
+  return got;
+}
+
+// Phone A: first run (English, Green), create a party.
+await A.goto(BASE);
+await A.getByRole('button', { name: /English/ }).click();
+await A.getByRole('button', { name: /Court green/ }).click();
+await shot(A, '01-first-run');
+await A.getByRole('button', { name: 'Get started' }).click();
+await A.getByLabel('Your nickname').fill('Arch');
+await shot(A, '02-home');
+await A.getByRole('button', { name: 'Start a party' }).click();
+await A.waitForURL(/#\/p\/[A-Z0-9]{4}\/players/);
+const code = /#\/p\/([A-Z0-9]{4})/.exec(A.url())[1];
+check('party created', /^[A-HJ-NP-Z2-9]{4}$/.test(code), code);
+
+// Add today's players (most friends won't open the app).
+for (const n of ['Ton', 'Bank', 'Ploy', 'Boss', 'Ping']) {
+  await A.getByPlaceholder('Add a player').fill(n);
+  await A.getByRole('button', { name: 'Add', exact: true }).click();
+}
+await A.getByText('Ping').waitFor();
+check('players added', (await A.locator('.pl-row').count()) === 5);
+await shot(A, '03-players');
+
+// Phone B: opens the invite link, first run in Thai + Light, joins.
+await B.goto(`${BASE}#/p/${code}`);
+await B.getByRole('button', { name: /ไทย/ }).click();
+await B.getByRole('button', { name: /สว่าง/ }).click();
+await B.getByRole('button', { name: 'เริ่มใช้งาน' }).click();
+await B.getByLabel('ชื่อเล่นของคุณ').fill('Mew');
+await shot(B, '04-join');
+await B.getByRole('button', { name: 'เข้าร่วม' }).click();
+await B.locator('.ph h1').filter({ hasText: /badminton|ก๊วน/ }).waitFor();
+check('B joined by link', true);
+
+// A: invite sheet renders a QR.
+await A.getByRole('button', { name: new RegExp(`Invite ${code}`) }).click();
+check('invite QR shown', await A.locator('.qr svg path').count() === 1);
+await shot(A, '05-invite');
+await A.getByRole('button', { name: 'Close' }).click();
+
+// A: courts tab → up next → setup with the fair suggestion. Short game to 7 so the test can finish it.
+await A.getByRole('button', { name: 'Courts' }).click();
+await A.locator('.next').waitFor();
+await shot(A, '06-lobby-empty');
+await A.locator('.next').getByRole('button', { name: /Start a match on Court 1/ }).click();
+await A.waitForURL(/setup\/1/);
+check('setup prefilled doubles', (await A.locator('.slot:not(.e)').count()) === 4);
+await A.getByRole('button', { name: '11', exact: true }).click();
+for (let i = 0; i < 4; i++) await A.getByRole('button', { name: '−1' }).click();
+check('target stepper to 7', (await A.locator('.tv').textContent()) === '7');
+check('cap shown for 7', /capped at 16/.test(await A.locator('.tm .small').last().textContent()));
+await shot(A, '07-setup');
+await A.getByRole('button', { name: 'Start match' }).click();
+await A.waitForURL(/\/m\//);
+await A.locator('.tap').first().waitFor();
+await A.setViewportSize({ width: 844, height: 390 });
+
+// B: sees Court 1 live in the lobby, opens it.
+await B.locator('.ct').first().waitFor({ timeout: 8000 });
+check('B lobby shows live court', true);
+await B.locator('.ct').first().click();
+await B.locator('.tap').first().waitFor();
+await B.setViewportSize({ width: 844, height: 390 });
+
+// A scores two rallies for the left team; B sees them.
+await A.locator('.tap[data-team="0"]').click();
+await sleep(750);
+await A.locator('.tap[data-team="0"]').click();
+check('B sees A taps', String(await waitScores(B, [2, 0])) === '2,0', String(await scores(B)));
+await shot(A, '08-scoreboard-green');
+await shot(B, '09-scoreboard-light-th');
+
+// Double tap on the same phone within 650 ms counts once.
+await sleep(750);
+await A.locator('.tap[data-team="1"]').click();
+await A.locator('.tap[data-team="1"]').click();
+await sleep(300);
+check('double tap counted once', String(await waitScores(A, [2, 1])) === '2,1', String(await scores(A)));
+check('double-tap toast', (await A.locator('.toast.on').textContent()) === 'Double tap · counted once');
+
+// Race, made deterministic: B is offline (bad gym Wi-Fi) while both score the same rally.
+// Same team → counted once, B told so.
+await waitScores(B, [2, 1]);
+await sleep(750);
+await ctxB.setOffline(true);
+await B.locator('.offline').waitFor({ timeout: 3000 });
+check('offline banner', true);
+await B.locator('.tap[data-team="0"]').click();
+await A.locator('.tap[data-team="0"]').click();
+await waitScores(A, [3, 1]);
+await shot(B, '10-offline');
+await ctxB.setOffline(false);
+await B.locator('.toast.on').filter({ hasText: 'อีกเครื่องกดแต้มนี้แล้ว' }).waitFor({ timeout: 15000 });
+const afterDup = [await waitScores(A, [3, 1]), await waitScores(B, [3, 1])];
+check('same rally from two phones counts once', afterDup.every((s) => String(s) === '3,1'), JSON.stringify(afterDup));
+
+// Different teams → B is asked who really won it.
+await sleep(750);
+await ctxB.setOffline(true);
+await B.locator('.tap[data-team="1"]').click();
+await A.locator('.tap[data-team="0"]').click();
+await waitScores(A, [4, 1]);
+await ctxB.setOffline(false);
+await B.locator('dialog.sheet[open]').waitFor({ timeout: 15000 });
+check('conflict prompt on the late phone', (await A.locator('dialog.sheet[open]').count()) === 0);
+await shot(B, '11-conflict');
+// B says its own call was right: the rally moves to the right-hand team.
+await B.locator('dialog.sheet[open] .btn.sec').click();
+const s1 = await waitScores(A, [3, 2]);
+check('conflict corrected on both phones', String(s1) === '3,2' && String(await waitScores(B, [3, 2])) === '3,2', String(s1));
+
+// Undo on B removes the last rally on both phones.
+await B.getByRole('button', { name: 'ย้อน' }).click();
+const s2 = [s1[0] + s1[1] - 1];
+await sleep(800);
+const a2 = await scores(A);
+check('undo syncs', a2[0] + a2[1] === s2[0] && String(await waitScores(B, a2)) === String(a2), String(a2));
+
+// Play team 0 to 7 from A (they change ends at 4: the deciding game's interval).
+for (let guard = 0; guard < 12; guard++) {
+  await sleep(700);
+  if ((await A.locator('.done').count()) || (await scores(A))[0] >= 7) break;
+  await A.locator('.tap[data-team="0"]').click();
+}
+await A.locator('.done').waitFor({ timeout: 5000 });
+check('ends changed at the interval', (await A.locator('.tap').first().getAttribute('data-team')) === '1');
+check('match over overlay', /wins 1–0/.test(await A.locator('.done h2').textContent()));
+await shot(A, '12-match-over');
+await B.locator('.done').waitFor({ timeout: 5000 });
+check('B sees match over', true);
+
+// Back to the lobby: result recorded, court free, table filled.
+await A.getByRole('button', { name: 'Back to courts' }).click();
+await A.setViewportSize({ width: 390, height: 844 });
+await A.locator('.res-row').first().waitFor({ timeout: 5000 });
+check('result in recent matches', (await A.locator('.res-row').count()) === 1);
+check('court 1 free again', (await A.getByRole('button', { name: 'Start a match on Court 1' }).count()) >= 1);
+await shot(A, '13-lobby-after');
+await A.getByRole('button', { name: 'Table' }).click();
+check('table has 4 players', (await A.locator('tbody tr').count()) === 4);
+await shot(A, '14-table');
+
+// Reload keeps the session (anonymous auth + prefs persist).
+await A.reload();
+await A.locator('tbody tr').first().waitFor({ timeout: 8000 });
+check('reload stays in the party', true);
+
+// Dark theme check via settings.
+await A.getByRole('button', { name: 'Settings' }).click();
+await A.getByRole('button', { name: /Dark/ }).click();
+await A.getByRole('button', { name: 'Done' }).click();
+check('dark theme applied', (await A.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
+await A.getByRole('button', { name: 'Courts' }).click();
+await shot(A, '15-lobby-dark');
+
+await browser.close();
+await server?.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+process.exit(failed.length ? 1 : 0);
