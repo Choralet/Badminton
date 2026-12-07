@@ -49,10 +49,12 @@ service cloud.firestore {
           && isText(request.resource.data.name, 1, 24)
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.checkedIn is bool;
+        // Removing a player only hides them (removed: true), so Undo works and old results keep their names.
         allow update: if isMember(code)
-          && onlyChanged(['name', 'checkedIn', 'checkedInAt'])
+          && onlyChanged(['name', 'checkedIn', 'checkedInAt', 'removed'])
           && isText(request.resource.data.name, 1, 24)
-          && request.resource.data.checkedIn is bool;
+          && request.resource.data.checkedIn is bool
+          && (!('removed' in request.resource.data) || request.resource.data.removed is bool);
         allow delete: if false;
       }
 

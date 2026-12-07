@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getDoc, getDocFromCache, getDocs, onSnapshot, orderBy, query, type Timestamp } from 'firebase/firestore';
 import type { MatchEvent } from '../engine/match';
 import { ensureUser, eventsCol, isMember, matchRef, matchesCol, membersCol, partyRef, playersCol } from './api';
@@ -44,7 +44,10 @@ export function useParty(code: string, enabled: boolean) {
     ];
     return () => unsubs.forEach((u) => u());
   }, [code, enabled]);
-  return { party, members, players, matches, error };
+  // Removed players stay in Firestore (for Undo and re-adding), but nothing current shows them.
+  const active = useMemo(() => players.filter((p) => !p.removed), [players]);
+  const removed = useMemo(() => players.filter((p) => p.removed), [players]);
+  return { party, members, players: active, removedPlayers: removed, matches, error };
 }
 
 /**

@@ -36,6 +36,8 @@ export interface Player {
   name: string;
   checkedIn: boolean;
   checkedInAt?: TimeLike | null;
+  /** Hidden from the roster, setup and table; past results still show the name stored on the match. */
+  removed?: boolean;
   createdAt?: TimeLike | null;
 }
 

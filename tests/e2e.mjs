@@ -255,7 +255,31 @@ await A.screenshot({ path: `${SHOTS}/07b-setup-empty.png` });
 await A.getByRole('button', { name: 'Same teams as last time' }).click();
 check('same teams as last time', (await startBtn.textContent()) === 'Start doubles · Ton + Boss vs Bank + Ploy', await startBtn.textContent());
 await A.getByRole('button', { name: 'Back' }).click();
+
+// Remove a player: gone from the list (and from B), Undo brings them back, re-adding the name restores their results.
+await A.getByRole('button', { name: 'Players' }).click();
+await A.getByRole('button', { name: 'Remove Oat' }).click();
+await A.locator('.undo-bar').waitFor({ timeout: 3000 });
+await A.locator('.pl-row .n', { hasText: 'Oat' }).waitFor({ state: 'detached', timeout: 3000 });
+check('removed player leaves the list', true);
+await shot(A, '17-removed');
+await A.getByRole('button', { name: 'Undo' }).click();
+await A.locator('.pl-row .n', { hasText: 'Oat' }).waitFor({ timeout: 3000 });
+check('undo brings the player back', true);
+await A.getByRole('button', { name: 'Remove Ton' }).click();
 await A.getByRole('button', { name: 'Table' }).click();
+check('removed player leaves the table', (await A.locator('tbody tr').count()) === 3);
+await B.goto(`${BASE}#/p/${code}/players`);
+await B.locator('.pl-row').first().waitFor({ timeout: 5000 });
+await B.waitForFunction(() => ![...document.querySelectorAll('.pl-row .n')].some((e) => e.textContent === 'Ton'), null, { timeout: 5000 });
+check('B sees the removal', true);
+await A.getByRole('button', { name: 'Players' }).click();
+await A.getByPlaceholder('Add a player').fill('ton');
+await A.getByRole('button', { name: 'Add', exact: true }).click();
+await A.locator('.pl-row .n', { hasText: 'Ton' }).waitFor({ timeout: 3000 });
+check('re-adding the name restores, no duplicate', (await A.locator('.pl-row').count()) === 7);
+await A.getByRole('button', { name: 'Table' }).click();
+check('restored player is back in the table', (await A.locator('tbody tr').count()) === 4);
 
 // Reload keeps the session (anonymous auth + prefs persist).
 await A.reload();

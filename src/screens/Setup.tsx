@@ -96,7 +96,7 @@ export function Setup({ code, court, data }: { code: string; court: 1 | 2; data:
     const n = newName.trim();
     if (!n) return;
     setNewName('');
-    addPlayer(code, n).catch((err: unknown) => setError(errText(err, t))); // appears at once from the local cache
+    addPlayer(code, n, data.removedPlayers).catch((err: unknown) => setError(errText(err, t))); // appears at once from the local cache
   };
 
   const start = () => {

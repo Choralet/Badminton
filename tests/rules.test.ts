@@ -100,6 +100,14 @@ describe('players and matches', () => {
     await assertSucceeds(updateDoc(ref, { checkedIn: false, checkedInAt: null }));
     await assertFails(deleteDoc(ref));
   });
+  it('members remove and restore players by flag only', async () => {
+    const ref = doc(db('bob'), 'parties', CODE, 'players', 'p1');
+    await setDoc(ref, { name: 'ปิง', createdBy: 'bob', createdAt: serverTimestamp(), checkedIn: true, checkedInAt: serverTimestamp() });
+    await assertSucceeds(updateDoc(doc(db('alice'), 'parties', CODE, 'players', 'p1'), { removed: true }));
+    await assertSucceeds(updateDoc(ref, { removed: false }));
+    await assertFails(updateDoc(ref, { removed: 'yes' }));
+    await assertFails(updateDoc(doc(db('eve'), 'parties', CODE, 'players', 'p1'), { removed: true }));
+  });
   it('rejects matches with invalid settings', async () => {
     const f = db('alice');
     await assertFails(setDoc(doc(f, 'parties', CODE, 'matches', 'm1'), { ...match, target: 6 }));

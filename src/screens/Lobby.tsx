@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Team } from '../engine/match';
-import { addPlayer } from '../data/api';
+import { addPlayer, setRemoved } from '../data/api';
 import type { useParty } from '../data/hooks';
 import { playingIds, statsByPlayer, table, type MatchDoc } from '../data/model';
 import { useT } from '../i18n';
@@ -198,15 +198,31 @@ function ResultRow({ code, m }: { code: string; m: MatchDoc }) {
 function Players({ code, data, onError }: { code: string; data: Data; onError: (e: unknown) => void }) {
   const t = useT();
   const [name, setName] = useState('');
-  const { players, matches } = data;
+  const { players, removedPlayers, matches } = data;
   const busy = useMemo(() => playingIds(matches), [matches]);
   const stats = useMemo(() => statsByPlayer(matches), [matches]);
+  // The last player removed, offered back for a few seconds. Removing only hides them, so Undo is exact.
+  const [gone, setGone] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!gone) return;
+    const timer = setTimeout(() => setGone(null), 6000);
+    return () => clearTimeout(timer);
+  }, [gone]);
   const add = (e: FormEvent) => {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
     setName('');
-    addPlayer(code, n).catch(onError); // shows at once from the local cache
+    addPlayer(code, n, removedPlayers).catch(onError); // shows at once from the local cache
+  };
+  const remove = (id: string, n: string) => {
+    setGone({ id, name: n });
+    setRemoved(code, id, true).catch(onError);
+  };
+  const undo = () => {
+    if (!gone) return;
+    setRemoved(code, gone.id, false).catch(onError);
+    setGone(null);
   };
   return (
     <>
@@ -227,11 +243,23 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
             <div className="pl-row" key={p.id}>
               <span className="n">{p.name}</span>
               <span className="small">{t.played(stats.get(p.id)?.played ?? 0)}</span>
-              {busy.has(p.id) && (
+              {busy.has(p.id) ? (
                 <span className="chip live"><span className="dot" />{t.onCourt}</span>
+              ) : (
+                <button className="ib rm" type="button" aria-label={t.removePlayer(p.name)} onClick={() => remove(p.id, p.name)}>
+                  <Icon name="trash" />
+                </button>
               )}
             </div>
           ))}
+        </div>
+      )}
+      {gone && (
+        <div className="undo-bar" role="status">
+          <span>{t.removed(gone.name)}</span>
+          <button className="btn sec sm" type="button" onClick={undo}>
+            <Icon name="undo" />{t.undo}
+          </button>
         </div>
       )}
     </>

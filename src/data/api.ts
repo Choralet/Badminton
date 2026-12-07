@@ -70,10 +70,17 @@ export async function isMember(code: string): Promise<boolean> {
   return snap.exists();
 }
 
-export function addPlayer(code: string, name: string) {
-  return addDoc(playersCol(code), {
-    name: name.trim(), createdBy: uid(), createdAt: serverTimestamp(), checkedIn: true, checkedInAt: serverTimestamp(),
+/** Adds a player. If a removed player has the same name, brings them back instead, with their results. */
+export async function addPlayer(code: string, name: string, removed: readonly { id: string; name: string }[] = []) {
+  const n = name.trim();
+  const back = removed.find((p) => p.name.trim().toLocaleLowerCase() === n.toLocaleLowerCase());
+  if (back) return setRemoved(code, back.id, false);
+  await addDoc(playersCol(code), {
+    name: n, createdBy: uid(), createdAt: serverTimestamp(), checkedIn: true, checkedInAt: serverTimestamp(),
   });
+}
+export function setRemoved(code: string, playerId: string, removed: boolean) {
+  return updateDoc(doc(playersCol(code), playerId), { removed });
 }
 export function setCheckedIn(code: string, playerId: string, checkedIn: boolean) {
   return updateDoc(doc(playersCol(code), playerId), { checkedIn, checkedInAt: checkedIn ? serverTimestamp() : null });
