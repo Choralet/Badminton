@@ -11,7 +11,7 @@ export interface Prefs {
   chosen: boolean;
   nickname: string;
   /** Parties this phone has joined, newest first. */
-  recent: { code: string; name: string; at: number }[];
+  recent: { code: string; name: string; at: number; ended?: boolean }[];
 }
 
 const KEY = 'shuttle-party:prefs';
@@ -57,10 +57,10 @@ export function usePrefs() {
   }, [prefs]);
   const update = useCallback((p: Partial<Prefs>) => setPrefs((old) => ({ ...old, ...p })), []);
   const remember = useCallback(
-    (code: string, name: string) =>
+    (code: string, name: string, ended = false) =>
       setPrefs((old) => ({
         ...old,
-        recent: [{ code, name, at: Date.now() }, ...old.recent.filter((r) => r.code !== code)].slice(0, 12),
+        recent: [{ code, name, at: Date.now(), ended }, ...old.recent.filter((r) => r.code !== code)].slice(0, 12),
       })),
     [],
   );

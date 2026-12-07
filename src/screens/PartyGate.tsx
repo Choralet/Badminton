@@ -4,7 +4,7 @@ import { ensureUser, joinParty, partyRef } from '../data/api';
 import { useMembership, useParty } from '../data/hooks';
 import { usePrefsCtx } from '../ctx';
 import { useT } from '../i18n';
-import type { Route } from '../router';
+import { go, type Route } from '../router';
 import { Logo } from '../ui/Logo';
 import { errText, SettingsButton } from './common';
 import { Lobby } from './Lobby';
@@ -37,12 +37,17 @@ function PartyData({ route }: { route: Exclude<PartyRoute, { name: 'match' }> })
   const data = useParty(route.code, true);
   const { remember } = usePrefsCtx();
   const name = data.party?.name;
+  const ended = data.party?.ended === true;
   useEffect(() => {
-    if (name) remember(route.code, name);
-  }, [name, route.code, remember]);
-  if (route.name === 'setup') return <Setup code={route.code} court={route.court} data={data} />;
+    if (name) remember(route.code, name, ended);
+  }, [name, ended, route.code, remember]);
+  // An ended party has no setup: send anyone still there (or following an old link) to the lobby.
+  useEffect(() => {
+    if (ended && route.name === 'setup') go({ name: 'party', code: route.code, tab: 'courts' }, true);
+  }, [ended, route]);
+  if (route.name === 'setup' && !ended) return <Setup code={route.code} court={route.court} data={data} />;
   if (route.name === 'summary') return <Summary code={route.code} matchId={route.matchId} data={data} />;
-  return <Lobby code={route.code} tab={route.tab} data={data} />;
+  return <Lobby code={route.code} tab={route.name === 'party' ? route.tab : 'courts'} data={data} />;
 }
 
 function JoinGate({ code, onJoined }: { code: string; onJoined: () => void }) {

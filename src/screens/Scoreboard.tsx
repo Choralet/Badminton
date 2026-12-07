@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { replay, undoTarget, type MatchEvent, type MatchState, type Team } from '../engine/match';
-import { abandonMatch, appendEvent, publishState, type AppendOutcome } from '../data/api';
+import { abandonMatch, appendEvent, isDenied, publishState, type AppendOutcome } from '../data/api';
 import { useMatch } from '../data/hooks';
 import { configOf, type MatchDoc } from '../data/model';
 import { useT, type T } from '../i18n';
@@ -18,7 +18,7 @@ const PUBLISH_DELAY_MS = 700;
 
 export function Scoreboard({ code, matchId }: { code: string; matchId: string }) {
   const t = useT();
-  const { match, events, error } = useMatch(code, matchId);
+  const { match, events, error, refresh } = useMatch(code, matchId);
   const toLobby = () => back({ name: 'party', code, tab: 'courts' });
   if (error)
     return (
@@ -35,7 +35,7 @@ export function Scoreboard({ code, matchId }: { code: string; matchId: string })
         <button className="btn sec sm" type="button" onClick={toLobby}>{t.backToCourts}</button>
       </div>
     );
-  return <Board code={code} match={match} events={events} onBack={toLobby} />;
+  return <Board code={code} match={match} events={events} onBack={toLobby} onStopped={refresh} />;
 }
 
 /** The umpire's call for the top bar. */
@@ -86,7 +86,9 @@ function useOnline() {
   return on;
 }
 
-function Board({ code, match, events, onBack }: { code: string; match: MatchDoc; events: MatchEvent[]; onBack: () => void }) {
+function Board({ code, match, events, onBack, onStopped }: {
+  code: string; match: MatchDoc; events: MatchEvent[]; onBack: () => void; onStopped: () => void;
+}) {
   const t = useT();
   const toast = useToast();
   const online = useOnline();
@@ -113,8 +115,9 @@ function Board({ code, match, events, onBack }: { code: string; match: MatchDoc;
     clearTimeout(pubTimer.current);
     if (!dirty.current) return;
     dirty.current = false;
-    publishState(code, match, eventsRef.current).catch(() => {});
-  }, [code, match]);
+    // Refused = someone stopped this match (or ended the party): re-read it to show that.
+    publishState(code, match, eventsRef.current).catch((e: unknown) => isDenied(e) && onStopped());
+  }, [code, match, onStopped]);
   const publishSoon = useCallback(() => {
     dirty.current = true;
     clearTimeout(pubTimer.current);

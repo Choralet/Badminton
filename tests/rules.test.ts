@@ -122,6 +122,21 @@ describe('players and matches', () => {
     await assertSucceeds(updateDoc(doc(g, 'parties', CODE, 'matches', 'm1'), { status: 'done' }));
     await assertFails(updateDoc(doc(g, 'parties', CODE, 'matches', 'm1'), { target: 15 }));
   });
+  it('a stopped match stays stopped', async () => {
+    const f = db('alice');
+    await setDoc(doc(f, 'parties', CODE, 'matches', 'm1'), match);
+    await assertSucceeds(updateDoc(doc(f, 'parties', CODE, 'matches', 'm1'), { status: 'abandoned' }));
+    await assertFails(updateDoc(doc(db('bob'), 'parties', CODE, 'matches', 'm1'), { status: 'live', live: { score: [5, 3] } }));
+  });
+  it('any member ends and reopens the party; no new matches while it is ended', async () => {
+    const g = db('bob');
+    await assertSucceeds(updateDoc(doc(g, 'parties', CODE), { ended: true, endedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db('alice'), 'parties', CODE, 'matches', 'm1'), match));
+    await assertFails(updateDoc(doc(g, 'parties', CODE), { ended: 'yes' }));
+    await assertFails(updateDoc(doc(db('eve'), 'parties', CODE), { ended: false }));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'parties', CODE), { ended: false, endedAt: null }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'parties', CODE, 'matches', 'm1'), match));
+  });
 });
 
 describe('rally events', () => {

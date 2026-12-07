@@ -122,6 +122,7 @@ export function Home() {
                       {new Date(r.at).toLocaleDateString(prefs.lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short' })}
                     </div>
                   </div>
+                  {r.ended && <span className="chip">{t.ended}</span>}
                   <span className="code-chip">{r.code}</span>
                 </a>
               ))}

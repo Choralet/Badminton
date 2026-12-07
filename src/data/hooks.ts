@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getDoc, getDocFromCache, getDocs, onSnapshot, orderBy, query, type Timestamp } from 'firebase/firestore';
 import type { MatchEvent } from '../engine/match';
 import { ensureUser, eventsCol, isMember, matchRef, matchesCol, membersCol, partyRef, playersCol } from './api';
@@ -77,7 +77,13 @@ export function useMatch(code: string, matchId: string) {
       unsub();
     };
   }, [code, matchId]);
-  return { match, events, error };
+  /** Re-read the match from the server (e.g. after a write was refused because it was stopped elsewhere). */
+  const refresh = useCallback(() => {
+    getDoc(matchRef(code, matchId))
+      .then((s) => s.exists() && setMatch({ id: s.id, ...(s.data() as Omit<MatchDoc, 'id'>) }))
+      .catch(() => {});
+  }, [code, matchId]);
+  return { match, events, error, refresh };
 }
 
 export type TimedEvent = MatchEvent & { at: number | null };

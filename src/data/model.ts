@@ -26,6 +26,9 @@ export interface Party {
   name: string;
   createdBy: string;
   createdAt?: TimeLike | null;
+  /** Ended parties are read-only: results and table stay, no new matches. Anyone can reopen. */
+  ended?: boolean;
+  endedAt?: TimeLike | null;
 }
 export interface Member {
   uid: string;

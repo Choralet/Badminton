@@ -24,7 +24,7 @@ export const matchRef = (code: string, id: string) => doc(db, 'parties', code, '
 export const eventsCol = (code: string, id: string) => collection(db, 'parties', code, 'matches', id, 'events');
 
 // Compare the code, not the class: bundlers can load two copies of the SDK, which breaks instanceof.
-const isDenied = (e: unknown) => (e as { code?: unknown } | null)?.code === 'permission-denied';
+export const isDenied = (e: unknown) => (e as { code?: unknown } | null)?.code === 'permission-denied';
 
 /** Rejects if `p` hasn't settled after `ms`, so online-only steps fail visibly instead of hanging offline. */
 function withTimeout<T>(p: Promise<T>, ms = 12000): Promise<T> {
@@ -152,6 +152,16 @@ export function publishState(code: string, m: MatchDoc, events: MatchEvent[]) {
   });
 }
 
+/** Ends the party in one write: live matches stop without a result, then the party turns read-only. */
+export function endParty(code: string, liveMatchIds: readonly string[]) {
+  const b = writeBatch(db);
+  for (const id of liveMatchIds) b.update(matchRef(code, id), { status: 'abandoned', endedAt: serverTimestamp() });
+  b.update(partyRef(code), { ended: true, endedAt: serverTimestamp() });
+  return b.commit();
+}
+export function reopenParty(code: string) {
+  return updateDoc(partyRef(code), { ended: false, endedAt: null });
+}
 export function abandonMatch(code: string, matchId: string) {
   return updateDoc(matchRef(code, matchId), { status: 'abandoned', endedAt: serverTimestamp() });
 }

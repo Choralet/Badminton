@@ -45,7 +45,7 @@ function Done({ code, m, data, onBack }: { code: string; m: MatchDoc; data: Data
   const labels: [string, string] = [teamLabel(m, 0, t), teamLabel(m, 1, t)];
   const scoreText = r.scores.map((g) => (w === 0 ? `${g.a}–${g.b}` : `${g.b}–${g.a}`)).join(', ');
 
-  const busy = data.matches.some((x) => x.status === 'live' && x.court === m.court);
+  const busy = data.party?.ended === true || data.matches.some((x) => x.status === 'live' && x.court === m.court);
 
   const share = async () => {
     const text = `${t.shareText(data.party?.name ?? 'Shuttle Party', m.court, teamNames(m, w), teamNames(m, l), scoreText)} · Shuttle Party`;

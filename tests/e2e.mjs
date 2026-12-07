@@ -294,6 +294,44 @@ check('dark theme applied', (await A.evaluate(() => document.documentElement.dat
 await A.getByRole('button', { name: 'Courts' }).click();
 await shot(A, '17-lobby-dark');
 
+// End the party while a match is live on Court 2 (B is watching that scoreboard).
+await A.getByRole('button', { name: 'Start a match on Court 2' }).click();
+await A.getByRole('button', { name: 'Same teams as last time' }).click();
+await startBtn.click();
+await A.waitForURL(/\/m\//);
+await A.locator('.tap[data-team="0"]').click();
+await sleep(1200);
+await A.getByRole('button', { name: 'Back' }).click();
+await B.goto(`${BASE}#/p/${code}`);
+await B.locator('.ct').first().click();
+await B.waitForURL(/\/m\//);
+await B.locator('.tap').first().waitFor();
+await A.getByRole('button', { name: 'End party' }).click();
+check('end party warns about the live match', (await A.locator('dialog.sheet[open] .warn').textContent()) === 'The match on Court 2 will stop without a result.');
+await shot(A, '18-end-party');
+await A.locator('dialog.sheet[open]').getByRole('button', { name: 'End party' }).click();
+await A.locator('.ended h2').waitFor({ timeout: 5000 });
+check('party ended banner', (await A.locator('.ended h2').textContent()).startsWith('Party ended'));
+check('no courts or new matches when ended', (await A.getByRole('button', { name: /Start a match/ }).count()) === 0);
+check('results kept', (await A.locator('.res-row').count()) === 1);
+await shot(A, '19-ended');
+await B.locator('.tap').first().click();
+await B.getByText('แมตช์นี้ถูกยกเลิก').waitFor({ timeout: 8000 }).catch(() => {});
+check('scoring phone sees its match was stopped', (await B.locator('.center.stack p').count()) === 1, await B.locator('.center.stack p').textContent().catch(() => 'none'));
+await B.goto(`${BASE}#/p/${code}/setup/1`);
+await B.locator('.ended').waitFor({ timeout: 5000 });
+check('setup link goes to the ended lobby', B.url().endsWith(`#/p/${code}`) || /courts|\/p\/[A-Z0-9]{4}$/.test(B.url()), B.url());
+await A.getByRole('button', { name: 'Players' }).click();
+check('players read-only when ended', (await A.getByPlaceholder('Add a player').count()) === 0 && (await A.locator('.pl-row .rm').count()) === 0);
+await A.goto(`${BASE}#/`);
+await A.locator('.it').first().waitFor();
+check('home marks the party ended', (await A.locator('.it .chip', { hasText: 'Ended' }).count()) === 1);
+await A.locator('.it').first().click();
+await A.getByRole('button', { name: 'Courts' }).click();
+await A.getByRole('button', { name: 'Reopen' }).click();
+await A.getByRole('button', { name: 'Start a match on Court 1' }).waitFor({ timeout: 5000 });
+check('reopen brings the courts back', (await A.getByRole('button', { name: 'Start a match on Court 2' }).count()) === 1);
+
 await browser.close();
 await server?.close();
 const failed = results.filter((r) => !r.ok);

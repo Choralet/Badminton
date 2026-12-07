@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Team } from '../engine/match';
-import { addPlayer, setRemoved } from '../data/api';
+import { addPlayer, endParty, reopenParty, setRemoved } from '../data/api';
+import { usePrefsCtx } from '../ctx';
 import type { useParty } from '../data/hooks';
 import { playingIds, statsByPlayer, table, type MatchDoc } from '../data/model';
 import { useT } from '../i18n';
@@ -22,6 +23,13 @@ export function Lobby({ code, tab, data }: { code: string; tab: Tab; data: Data 
   const [invite, setInvite] = useState(false);
   const toast = useToast();
   const { party, members, players, matches, error } = data;
+  const ended = party?.ended === true;
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const live = matches.filter((m) => m.status === 'live');
+  const end = () => {
+    setConfirmEnd(false);
+    endParty(code, live.map((m) => m.id)).catch((e: unknown) => toast.show(errText(e, t)));
+  };
 
   return (
     <main className="page tabbed">
@@ -38,8 +46,11 @@ export function Lobby({ code, tab, data }: { code: string; tab: Tab; data: Data 
           <SettingsButton />
         </div>
         {error && <p className="err" role="alert">{errText(error, t)}</p>}
-        {tab === 'courts' && <Courts code={code} matches={matches} />}
-        {tab === 'players' && <Players code={code} data={data} onError={(e) => toast.show(errText(e, t))} />}
+        {tab === 'courts' && (
+          <Courts code={code} matches={matches} ended={ended} endedAt={party?.endedAt?.toMillis()} onEnd={() => setConfirmEnd(true)}
+            onReopen={() => reopenParty(code).catch((e: unknown) => toast.show(errText(e, t)))} />
+        )}
+        {tab === 'players' && <Players code={code} data={data} readOnly={ended} onError={(e) => toast.show(errText(e, t))} />}
         {tab === 'table' && <Table players={players} matches={matches} />}
       </div>
 
@@ -56,6 +67,17 @@ export function Lobby({ code, tab, data }: { code: string; tab: Tab; data: Data 
 
       <Sheet open={invite} onClose={() => setInvite(false)} label={t.invite}>
         <InviteBody code={code} name={party?.name ?? ''} onClose={() => setInvite(false)} onCopied={() => toast.show(t.copied)} />
+      </Sheet>
+      <Sheet open={confirmEnd} onClose={() => setConfirmEnd(false)} label={t.endPartyQ}>
+        <h2>{t.endPartyQ}</h2>
+        <p className="muted">{t.endPartyLede}</p>
+        {live.length > 0 && (
+          <p className="warn">{t.endStopsLive(live.map((m) => `${t.court} ${m.court}`).join(' + '))}</p>
+        )}
+        <div className="row">
+          <button className="btn sec sm sp" type="button" onClick={() => setConfirmEnd(false)}>{t.keepPlaying}</button>
+          <button className="btn pri sm sp" type="button" onClick={end}>{t.endParty}</button>
+        </div>
       </Sheet>
       <Toast msg={toast.msg} />
     </main>
@@ -106,12 +128,40 @@ function liveOn(matches: readonly MatchDoc[], court: 1 | 2): MatchDoc | undefine
   return matches.filter((m) => m.status === 'live' && m.court === court).at(-1);
 }
 
-function Courts({ code, matches }: { code: string; matches: MatchDoc[] }) {
+function Courts({ code, matches, ended, endedAt, onEnd, onReopen }: {
+  code: string; matches: MatchDoc[]; ended: boolean; endedAt?: number; onEnd: () => void; onReopen: () => void;
+}) {
   const t = useT();
+  const { prefs } = usePrefsCtx();
   const recent = matches
     .filter((m) => m.status === 'done' && m.result)
     .sort((a, b) => (b.endedAt?.toMillis() ?? 0) - (a.endedAt?.toMillis() ?? 0))
-    .slice(0, 8);
+    .slice(0, ended ? undefined : 8); // an ended party shows every result
+
+  if (ended) {
+    const day = new Date(endedAt ?? Date.now()).toLocaleDateString(prefs.lang === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short' });
+    return (
+      <>
+        <section className="ended" aria-label={t.ended}>
+          <h2>{t.partyEnded(day)}</h2>
+          <p className="muted">{t.partyEndedLede}</p>
+          <div className="row">
+            <button className="btn pri sm sp" type="button" onClick={() => go({ name: 'party', code, tab: 'table' }, true)}>
+              <Icon name="chart" />
+              {t.seeTable}
+            </button>
+            <button className="btn sec sm sp" type="button" onClick={onReopen}>{t.reopen}</button>
+          </div>
+        </section>
+        {recent.length > 0 && (
+          <section>
+            <h3>{t.recent}</h3>
+            {recent.map((m) => <ResultRow key={m.id} code={code} m={m} />)}
+          </section>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -137,6 +187,7 @@ function Courts({ code, matches }: { code: string; matches: MatchDoc[] }) {
           {recent.map((m) => <ResultRow key={m.id} code={code} m={m} />)}
         </section>
       )}
+      <button className="btn sec sm end-party" type="button" onClick={onEnd}>{t.endParty}</button>
     </>
   );
 }
@@ -195,7 +246,7 @@ function ResultRow({ code, m }: { code: string; m: MatchDoc }) {
   );
 }
 
-function Players({ code, data, onError }: { code: string; data: Data; onError: (e: unknown) => void }) {
+function Players({ code, data, readOnly, onError }: { code: string; data: Data; readOnly: boolean; onError: (e: unknown) => void }) {
   const t = useT();
   const [name, setName] = useState('');
   const { players, removedPlayers, matches } = data;
@@ -226,7 +277,7 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
   };
   return (
     <>
-      <form className="row" onSubmit={add}>
+      {!readOnly && <form className="row" onSubmit={add}>
         <label className="sp">
           <span className="vh">{t.playerName}</span>
           <input className="in" value={name} maxLength={24} placeholder={t.addPlayer} onChange={(e) => setName(e.target.value)} />
@@ -234,7 +285,7 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
         <button className="btn pri" type="submit" disabled={!name.trim()} aria-label={t.add}>
           <Icon name="plus" />
         </button>
-      </form>
+      </form>}
       {players.length === 0 ? (
         <p className="muted">{t.noPlayers}</p>
       ) : (
@@ -245,7 +296,7 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
               <span className="small">{t.played(stats.get(p.id)?.played ?? 0)}</span>
               {busy.has(p.id) ? (
                 <span className="chip live"><span className="dot" />{t.onCourt}</span>
-              ) : (
+              ) : readOnly ? null : (
                 <button className="ib rm" type="button" aria-label={t.removePlayer(p.name)} onClick={() => remove(p.id, p.name)}>
                   <Icon name="trash" />
                 </button>

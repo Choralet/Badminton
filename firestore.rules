@@ -27,7 +27,10 @@ service cloud.firestore {
         && isText(request.resource.data.name, 1, 40)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update: if isMember(code) && onlyChanged(['name']) && isText(request.resource.data.name, 1, 40);
+      // Any member may rename the party, or end / reopen it (ended: true just makes it read-only in the app).
+      allow update: if isMember(code) && onlyChanged(['name', 'ended', 'endedAt'])
+        && isText(request.resource.data.name, 1, 40)
+        && (!('ended' in request.resource.data) || request.resource.data.ended is bool);
       allow delete: if false;
 
       match /members/{uid} {
@@ -60,7 +63,9 @@ service cloud.firestore {
 
       match /matches/{mid} {
         allow read: if isMember(code);
+        // No new matches once the party has ended (reopen it first).
         allow create: if isMember(code)
+          && get(partyPath(code)).data.get('ended', false) != true
           && request.resource.data.court in [1, 2]
           && request.resource.data.kind in ['singles', 'doubles']
           && request.resource.data.target is int
@@ -70,7 +75,9 @@ service cloud.firestore {
           && request.resource.data.status == 'live'
           && request.resource.data.createdBy == request.auth.uid;
         // Config is fixed once a match starts; only the live summary and the outcome change.
+        // A stopped (abandoned) match stays stopped, so a phone still scoring it can't bring it back.
         allow update: if isMember(code)
+          && resource.data.status != 'abandoned'
           && onlyChanged(['live', 'status', 'result', 'endedAt'])
           && request.resource.data.status in ['live', 'done', 'abandoned'];
         allow delete: if false;
