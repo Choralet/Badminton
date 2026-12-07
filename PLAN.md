@@ -5,7 +5,8 @@ A web app for keeping badminton scores with friends. One person opens a **party*
 Status: **mockup stage** (`mockups/index.html`). Nothing else is built yet.
 
 **Decided (7 Dec 2026):** Firebase · anyone in the party can score · singles and doubles · 2 courts (so the queue moves into Phase 1) · Thai + English · scores kept permanently (no expiry).
-**Still open:** formats beyond 21×3 · app name · confirm the visual direction from the mockup.
+**Also decided:** name stays **Shuttle Party** · each team picks a sports-day colour at match setup (no duplicates) · points per game default 21 with a custom target (7–30), win by 2, cap = target + 9 (max 30), interval at half the target; 1 game or best of 3.
+**Still open:** visual direction A or B (both in the mockup).
 
 **What "anyone can score" changes (replaces the single-scorer lock in §5):** each tap is written as event number *N+1*, where *N* is the last event the tapping phone had seen. Event slots are create-only (a Firestore security rule rejects writing to a slot that already exists). If two phones tap the same side for the same rally, both try slot *N+1*; one wins and the other is rejected and dropped, so the rally counts once. If they tap **different** sides, the loser's phone asks "who won that rally?" instead of guessing. A phone that was offline replays the same check when it reconnects.
 
