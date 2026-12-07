@@ -92,18 +92,31 @@ check('invite QR shown', await A.locator('.qr svg path').count() === 1);
 await shot(A, '05-invite');
 await A.getByRole('button', { name: 'Close' }).click();
 
-// A: courts tab → up next → setup with the fair suggestion. Short game to 7 so the test can finish it.
+// A: courts tab → free court → setup, then pick the teams by tapping a team next to each name.
 await A.getByRole('button', { name: 'Courts' }).click();
-await A.locator('.next').waitFor();
 await shot(A, '06-lobby-empty');
-await A.locator('.next').getByRole('button', { name: /Start a match on Court 1/ }).click();
+await A.getByRole('button', { name: 'Start a match on Court 1' }).click();
 await A.waitForURL(/setup\/1/);
-check('setup prefilled doubles', (await A.locator('.slot:not(.e)').count()) === 4);
+await A.getByRole('button', { name: 'Ton → Yellow' }).click();
+await A.getByRole('button', { name: 'Bank → Sky' }).click();
+check('1 vs 1 reads as singles', (await A.getByText('Singles · 1 vs 1').count()) === 1);
+await A.getByRole('button', { name: 'Ploy → Sky' }).click();
+check('uneven teams blocked', await A.getByRole('button', { name: 'Start match' }).isDisabled());
+await A.getByRole('button', { name: 'Boss → Yellow' }).click();
+check('2 vs 2 reads as doubles', (await A.getByText('Doubles · 2 vs 2').count()) === 1);
+check('third player blocked from a full team', await A.getByRole('button', { name: 'Ping → Yellow' }).isDisabled());
+await A.getByRole('button', { name: 'Swap teams' }).click();
+check('swap teams', (await A.locator('.team').first().textContent()).includes('Bank'));
+await A.getByRole('button', { name: 'Swap teams' }).click();
+await A.getByPlaceholder('Add a player').fill('Nat');
+await A.getByRole('button', { name: 'Add', exact: true }).click();
+await A.getByRole('button', { name: 'Nat → Yellow' }).waitFor();
+check('add a player from setup', true);
 await A.getByRole('button', { name: '11', exact: true }).click();
 for (let i = 0; i < 4; i++) await A.getByRole('button', { name: '−1' }).click();
 check('target stepper to 7', (await A.locator('.tv').textContent()) === '7');
 check('cap shown for 7', /capped at 16/.test(await A.locator('.tm .small').last().textContent()));
-await shot(A, '07-setup');
+await A.screenshot({ path: `${SHOTS}/07-setup.png`, fullPage: true });
 await A.getByRole('button', { name: 'Start match' }).click();
 await A.waitForURL(/\/m\//);
 await A.locator('.tap').first().waitFor();
@@ -193,7 +206,7 @@ await A.locator('.lc-line').waitFor({ timeout: 8000 });
 const rallies = Number(await A.locator('.facts > div').nth(2).locator('b').textContent());
 check('summary rally count', rallies === final[0] + final[1], `${rallies} vs ${final}`);
 const runText = await A.locator('.facts > div').nth(0).textContent();
-check('longest run shown', /^\d+Longest run · (Yellow|Pink)$/.test(runText), runText);
+check('longest run shown', /^\d+Longest run · (Yellow|Sky)$/.test(runText), runText);
 const plot = A.locator('.lc-plot');
 const box = await plot.boundingBox();
 await A.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
@@ -219,7 +232,7 @@ check('result in recent matches', (await A.locator('.res-row').count()) === 1);
 check('court 1 free again', (await A.getByRole('button', { name: 'Start a match on Court 1' }).count()) >= 1);
 await shot(A, '15-lobby-after');
 await A.getByRole('button', { name: 'Table' }).click();
-check('table has 4 players', (await A.locator('tbody tr').count()) === 4);
+check('table has the 4 who played', (await A.locator('tbody tr').count()) === 4);
 await shot(A, '16-table');
 
 // Reload keeps the session (anonymous auth + prefs persist).

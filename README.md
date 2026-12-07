@@ -30,7 +30,7 @@ VITE_EMULATORS=1 npm run dev
 
 - [x] Scoring engine (`src/engine/match.ts`): BWF rally scoring, custom target 7–30 with cap target + 9, doubles serve rotation, interval and change of ends, undo as events.
 - [x] Party create/join (code, link, QR) + live sync on Firebase (free Spark plan), security rules
-- [x] Screens: first launch, home, join, lobby (courts · players · table), setup, scoreboard, settings
+- [x] Screens: first launch, home, join, lobby (courts · players · table), setup (tap a team next to each name), scoreboard, settings
 - [x] Match summary: result, lead chart per game (with tooltip and a rally-by-rally text view), longest run, points won on serve, rallies, minutes, next match on the court, share
 - [ ] Party summary/share, PWA install
 

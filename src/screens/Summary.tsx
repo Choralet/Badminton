@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import type { Team } from '../engine/match';
 import { useEventsOnce, type useParty } from '../data/hooks';
-import { configOf, matchStory, queue, suggestion, type MatchDoc } from '../data/model';
+import { configOf, matchStory, type MatchDoc } from '../data/model';
 import { useT } from '../i18n';
 import { back, go } from '../router';
 import { Flip } from '../ui/Flip';
@@ -45,10 +45,7 @@ function Done({ code, m, data, onBack }: { code: string; m: MatchDoc; data: Data
   const labels: [string, string] = [teamLabel(m, 0, t), teamLabel(m, 1, t)];
   const scoreText = r.scores.map((g) => (w === 0 ? `${g.a}–${g.b}` : `${g.b}–${g.a}`)).join(', ');
 
-  // Who plays next on this court: the fair queue, if the court is free.
   const busy = data.matches.some((x) => x.status === 'live' && x.court === m.court);
-  const q = useMemo(() => queue(data.players, data.matches), [data.players, data.matches]);
-  const next = suggestion(q, m.kind) ?? suggestion(q, 'singles');
 
   const share = async () => {
     const text = `${t.shareText(data.party?.name ?? 'Shuttle Party', m.court, teamNames(m, w), teamNames(m, l), scoreText)} · Shuttle Party`;
@@ -147,21 +144,6 @@ function Done({ code, m, data, onBack }: { code: string; m: MatchDoc; data: Data
             ))}
           </details>
         )}
-
-        <section className="nx stack" style={{ borderTop: '1px solid var(--hair)', paddingTop: 12 }}>
-          <h3>{t.nextOnCourt(m.court)}</h3>
-          {busy ? (
-            <p className="small">{t.courtBusy(m.court)}</p>
-          ) : next ? (
-            <div className="vs">
-              <div>{next[0].map((p) => p.name).join(' + ')}</div>
-              <i>{t.vs}</i>
-              <div>{next[1].map((p) => p.name).join(' + ')}</div>
-            </div>
-          ) : (
-            <p className="small">{t.needPlayers(2)}</p>
-          )}
-        </section>
 
         <div className="row">
           <button className="btn sec sm" type="button" onClick={share}>

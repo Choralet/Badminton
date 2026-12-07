@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import type { Team } from '../engine/match';
-import { addPlayer, setCheckedIn } from '../data/api';
+import { addPlayer } from '../data/api';
 import type { useParty } from '../data/hooks';
-import { queue, statsByPlayer, suggestion, table, type MatchDoc } from '../data/model';
+import { playingIds, statsByPlayer, table, type MatchDoc } from '../data/model';
 import { useT } from '../i18n';
 import { go, inviteUrl } from '../router';
 import { Flip } from '../ui/Flip';
@@ -38,7 +38,7 @@ export function Lobby({ code, tab, data }: { code: string; tab: Tab; data: Data 
           <SettingsButton />
         </div>
         {error && <p className="err" role="alert">{errText(error, t)}</p>}
-        {tab === 'courts' && <Courts code={code} players={data.players} matches={matches} />}
+        {tab === 'courts' && <Courts code={code} matches={matches} />}
         {tab === 'players' && <Players code={code} data={data} onError={(e) => toast.show(errText(e, t))} />}
         {tab === 'table' && <Table players={players} matches={matches} />}
       </div>
@@ -106,15 +106,12 @@ function liveOn(matches: readonly MatchDoc[], court: 1 | 2): MatchDoc | undefine
   return matches.filter((m) => m.status === 'live' && m.court === court).at(-1);
 }
 
-function Courts({ code, players, matches }: { code: string; players: Data['players']; matches: MatchDoc[] }) {
+function Courts({ code, matches }: { code: string; matches: MatchDoc[] }) {
   const t = useT();
-  const q = useMemo(() => queue(players, matches), [players, matches]);
-  const next = suggestion(q, 'doubles') ?? suggestion(q, 'singles');
-  const freeCourt = ([1, 2] as const).find((c) => !liveOn(matches, c));
   const recent = matches
     .filter((m) => m.status === 'done' && m.result)
     .sort((a, b) => (b.endedAt?.toMillis() ?? 0) - (a.endedAt?.toMillis() ?? 0))
-    .slice(0, 6);
+    .slice(0, 8);
 
   return (
     <>
@@ -125,7 +122,7 @@ function Courts({ code, players, matches }: { code: string; players: Data['playe
             <div className="free" key={c}>
               <b>{t.court} {c}</b>
               <span className="small sp">{t.free}</span>
-              <button className="btn sec sm" type="button" aria-label={t.startOnCourt(c)} onClick={() => go({ name: 'setup', code, court: c })}>
+              <button className="btn pri sm" type="button" aria-label={t.startOnCourt(c)} onClick={() => go({ name: 'setup', code, court: c })}>
                 <Icon name="plus" />
                 {t.newMatch}
               </button>
@@ -133,43 +130,6 @@ function Courts({ code, players, matches }: { code: string; players: Data['playe
           );
         })}
       </section>
-
-      <section className="next" aria-label={t.upNext}>
-        <div className="row">
-          <b>{t.upNext}</b>
-          <span className="sp" />
-          <span className="small">{t.fair}</span>
-        </div>
-        {next ? (
-          <>
-            <div className="vs">
-              <div>{next[0].map((p) => <div key={p.id}>{p.name}</div>)}</div>
-              <i>{t.vs}</i>
-              <div>{next[1].map((p) => <div key={p.id}>{p.name}</div>)}</div>
-            </div>
-            {freeCourt && (
-              <button className="btn pri sm" type="button" onClick={() => go({ name: 'setup', code, court: freeCourt })}>
-                {t.startOnCourt(freeCourt)}
-              </button>
-            )}
-          </>
-        ) : (
-          <p className="small">{t.needPlayers(2)}</p>
-        )}
-      </section>
-
-      {q.length > 0 && (
-        <section className="stack" style={{ gap: 6 }}>
-          <h3>{t.waiting}</h3>
-          <div className="chips">
-            {q.map((e) => (
-              <span className="chip" key={e.player.id}>
-                {e.player.name} <small>{t.played(e.played)}</small>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
 
       {recent.length > 0 && (
         <section>
@@ -239,7 +199,7 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
   const t = useT();
   const [name, setName] = useState('');
   const { players, matches } = data;
-  const busy = useMemo(() => new Set(matches.filter((m) => m.status === 'live').flatMap((m) => [...m.playerIds.t0, ...m.playerIds.t1])), [matches]);
+  const busy = useMemo(() => playingIds(matches), [matches]);
   const stats = useMemo(() => statsByPlayer(matches), [matches]);
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -264,16 +224,11 @@ function Players({ code, data, onError }: { code: string; data: Data; onError: (
       ) : (
         <div>
           {players.map((p) => (
-            <div className={`pl-row${p.checkedIn ? '' : ' out'}`} key={p.id}>
+            <div className="pl-row" key={p.id}>
               <span className="n">{p.name}</span>
               <span className="small">{t.played(stats.get(p.id)?.played ?? 0)}</span>
-              {busy.has(p.id) ? (
+              {busy.has(p.id) && (
                 <span className="chip live"><span className="dot" />{t.onCourt}</span>
-              ) : (
-                <button className="tog" type="button" aria-pressed={p.checkedIn} onClick={() => setCheckedIn(code, p.id, !p.checkedIn).catch(onError)}>
-                  {p.checkedIn && <Icon name="check" />}
-                  {p.checkedIn ? t.here : t.away}
-                </button>
               )}
             </div>
           ))}

@@ -5,11 +5,15 @@ export const COLORS = {
   orange: '#F28C28',
   yellow: '#F6C846',
   sky: '#3BA4F0',
-  pink: '#EF5A8C',
   purple: '#9B6BF2',
+  white: '#F2EFE6',
+  /** Retired (too close to red); kept so matches saved with it still render. */
+  pink: '#EF5A8C',
 } as const;
 export type ColorKey = keyof typeof COLORS;
-export const COLOR_KEYS = Object.keys(COLORS) as ColorKey[];
+/** Colours offered at match setup. */
+export const COLOR_KEYS: ColorKey[] = ['red', 'orange', 'yellow', 'sky', 'purple', 'white'];
+export const DEFAULT_COLORS: [ColorKey, ColorKey] = ['yellow', 'sky'];
 
 /** Firestore timestamps arrive as objects with toMillis(); pending server timestamps are null. */
 export interface TimeLike {
@@ -97,7 +101,9 @@ export function resultOf(s: MatchState): MatchResult | null {
   };
 }
 
-const idsOf = (m: MatchDoc) => [...m.playerIds.t0, ...m.playerIds.t1];
+/** Players in a match that is still being played (shown as "playing" at setup). */
+export const playingIds = (matches: readonly MatchDoc[]) =>
+  new Set(matches.filter((m) => m.status === 'live').flatMap((m) => [...m.playerIds.t0, ...m.playerIds.t1]));
 
 export interface PlayerStats {
   played: number;
@@ -137,38 +143,6 @@ export function statsByPlayer(matches: readonly MatchDoc[]): Map<string, PlayerS
     });
   }
   return out;
-}
-
-export interface QueueEntry {
-  player: Player;
-  played: number;
-  /** When they last finished a match, or checked in if they haven't played (ms). */
-  waitingSince: number;
-}
-
-/**
- * Who should play next: checked-in players not on court, fewest games first,
- * then whoever has been waiting longest.
- */
-export function queue(players: readonly Player[], matches: readonly MatchDoc[]): QueueEntry[] {
-  const busy = new Set(matches.filter((m) => m.status === 'live').flatMap(idsOf));
-  const stats = statsByPlayer(matches);
-  return players
-    .filter((p) => p.checkedIn && !busy.has(p.id))
-    .map((p) => {
-      const s = stats.get(p.id);
-      const since = s && s.lastEndedAt > 0 ? s.lastEndedAt : ms(p.checkedInAt);
-      return { player: p, played: s?.played ?? 0, waitingSince: since };
-    })
-    .sort((a, b) => a.played - b.played || a.waitingSince - b.waitingSince || a.player.name.localeCompare(b.player.name));
-}
-
-/** Suggested next match from the front of the queue, or null if not enough players are waiting. */
-export function suggestion(q: readonly QueueEntry[], kind: 'singles' | 'doubles'): [Player[], Player[]] | null {
-  const n = kind === 'doubles' ? 4 : 2;
-  if (q.length < n) return null;
-  const p = q.slice(0, n).map((e) => e.player);
-  return kind === 'doubles' ? [[p[0]!, p[3]!], [p[1]!, p[2]!]] : [[p[0]!], [p[1]!]];
 }
 
 export interface TableRow extends PlayerStats {
