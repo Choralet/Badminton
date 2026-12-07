@@ -4,7 +4,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'party'; code: string; tab: 'courts' | 'players' | 'table' }
   | { name: 'setup'; code: string; court: 1 | 2 }
-  | { name: 'match'; code: string; matchId: string };
+  | { name: 'match'; code: string; matchId: string }
+  | { name: 'summary'; code: string; matchId: string };
 
 /** Hash routes, so any static host works and a QR link opens straight into a party: #/p/KX7P */
 export function parse(hash: string): Route {
@@ -13,6 +14,7 @@ export function parse(hash: string): Route {
     const code = parts[1].toUpperCase();
     if (parts[2] === 'setup') return { name: 'setup', code, court: parts[3] === '2' ? 2 : 1 };
     if (parts[2] === 'm' && parts[3]) return { name: 'match', code, matchId: parts[3] };
+    if (parts[2] === 'r' && parts[3]) return { name: 'summary', code, matchId: parts[3] };
     const tab = parts[2] === 'players' || parts[2] === 'table' ? parts[2] : 'courts';
     return { name: 'party', code, tab };
   }
@@ -29,6 +31,8 @@ export function href(r: Route): string {
       return `#/p/${r.code}/setup/${r.court}`;
     case 'match':
       return `#/p/${r.code}/m/${r.matchId}`;
+    case 'summary':
+      return `#/p/${r.code}/r/${r.matchId}`;
   }
 }
 

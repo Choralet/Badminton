@@ -10,6 +10,7 @@ import { errText, SettingsButton } from './common';
 import { Lobby } from './Lobby';
 import { Setup } from './Setup';
 import { Scoreboard } from './Scoreboard';
+import { Summary } from './Summary';
 
 type PartyRoute = Exclude<Route, { name: 'home' }>;
 
@@ -40,6 +41,7 @@ function PartyData({ route }: { route: Exclude<PartyRoute, { name: 'match' }> })
     if (name) remember(route.code, name);
   }, [name, route.code, remember]);
   if (route.name === 'setup') return <Setup code={route.code} court={route.court} data={data} />;
+  if (route.name === 'summary') return <Summary code={route.code} matchId={route.matchId} data={data} />;
   return <Lobby code={route.code} tab={route.tab} data={data} />;
 }
 

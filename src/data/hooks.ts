@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDoc, getDocFromCache, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { getDoc, getDocFromCache, getDocs, onSnapshot, orderBy, query, type Timestamp } from 'firebase/firestore';
 import type { MatchEvent } from '../engine/match';
 import { ensureUser, eventsCol, isMember, matchRef, matchesCol, membersCol, partyRef, playersCol } from './api';
 import type { MatchDoc, Member, Party, Player } from './model';
@@ -75,4 +75,30 @@ export function useMatch(code: string, matchId: string) {
     };
   }, [code, matchId]);
   return { match, events, error };
+}
+
+export type TimedEvent = MatchEvent & { at: number | null };
+
+/** A finished match's rallies, read once (no listener: the log doesn't change any more). */
+export function useEventsOnce(code: string, matchId: string) {
+  const [events, setEvents] = useState<TimedEvent[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getDocs(query(eventsCol(code, matchId), orderBy('seq')))
+      .then((s) => {
+        if (!live) return;
+        setEvents(
+          s.docs.map((d) => {
+            const v = d.data({ serverTimestamps: 'estimate' }) as MatchEvent & { at?: Timestamp | null };
+            return { ...v, at: v.at ? v.at.toMillis() : null };
+          }),
+        );
+      })
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [code, matchId]);
+  return { events, error };
 }

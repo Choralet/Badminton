@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCode, newCode, queue, suggestion, table, type MatchDoc, type Player } from './model';
+import { isCode, matchStory, newCode, queue, suggestion, table, type MatchDoc, type Player } from './model';
 
 const at = (n: number) => ({ toMillis: () => n });
 const P = (id: string, checkedInAt: number, checkedIn = true): Player => ({ id, name: id, checkedIn, checkedInAt: at(checkedInAt) });
@@ -59,5 +59,42 @@ describe('codes', () => {
   it('generates 4-character codes without look-alike letters', () => {
     for (let i = 0; i < 200; i++) expect(isCode(newCode())).toBe(true);
     expect(isCode('OO11')).toBe(false);
+  });
+});
+
+describe('matchStory', () => {
+  const cfg = { kind: 'singles' as const, target: 7, games: 3 as const, firstServer: 0 as const, players: [['A'], ['B']] as [string[], string[]] };
+  const pts = (teams: (0 | 1)[], from = 1) => teams.map((team, i) => ({ seq: from + i, type: 'point' as const, team }));
+
+  it('splits rallies into games with running lead and score', () => {
+    // game 1: A wins 7-0; game 2: B wins 7-0, game 3: A wins 7-0
+    const ev = pts([...Array(7).fill(0), ...Array(7).fill(1), ...Array(7).fill(0)]);
+    const s = matchStory(cfg, ev);
+    expect(s.games.map((g) => g.score)).toEqual([[7, 0], [0, 7], [7, 0]]);
+    expect(s.games[1]!.rallies.map((r) => r.lead)).toEqual([-1, -2, -3, -4, -5, -6, -7]);
+    expect(s.rallies).toBe(21);
+    expect(s.longestRun).toEqual({ team: 0, length: 7 });
+  });
+
+  it('counts serve: who served each rally and whether they won it', () => {
+    // A serves first. A wins (A served), B wins (A served), B wins (B served), A wins (B served)
+    const s = matchStory(cfg, pts([0, 1, 1, 0]));
+    expect(s.serve).toEqual([{ served: 2, won: 1 }, { served: 2, won: 1 }]);
+    expect(s.games[0]!.rallies.map((r) => r.server)).toEqual([0, 0, 1, 1]);
+  });
+
+  it('skips undone points and ignores rallies after the match is over', () => {
+    const ev = [...pts([0, 1]), { seq: 3, type: 'undo' as const, target: 2 }, ...pts([0, 0, 0, 0, 0, 0], 4)];
+    const one = { ...cfg, games: 1 as const };
+    const s = matchStory(one, [...ev, ...pts([1], 10)]);
+    expect(s.games).toHaveLength(1);
+    expect(s.games[0]!.score).toEqual([7, 0]);
+    expect(s.rallies).toBe(7);
+  });
+
+  it('measures duration from the counted rallies only', () => {
+    const ev = pts([0, 1, 0]).map((e, i) => ({ ...e, at: 1000 + i * 60_000 }));
+    expect(matchStory(cfg, ev).durationMs).toBe(120_000);
+    expect(matchStory(cfg, pts([0])).durationMs).toBeNull();
   });
 });

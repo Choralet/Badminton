@@ -247,8 +247,11 @@ function Board({ code, match, events, onBack }: { code: string; match: MatchDoc;
                 <Icon name="undo" />
                 {t.undoLast}
               </button>
-              <button className="btn pri sm" type="button" onClick={() => { flush(); onBack(); }}>
+              <button className="btn sec sm" type="button" onClick={() => { flush(); onBack(); }}>
                 {t.backToCourts}
+              </button>
+              <button className="btn pri sm" type="button" onClick={() => { flush(); go({ name: 'summary', code, matchId: match.id }, true); }}>
+                {t.seeSummary}
               </button>
             </div>
           </div>

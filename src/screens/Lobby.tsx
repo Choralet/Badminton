@@ -174,7 +174,7 @@ function Courts({ code, players, matches }: { code: string; players: Data['playe
       {recent.length > 0 && (
         <section>
           <h3>{t.recent}</h3>
-          {recent.map((m) => <ResultRow key={m.id} m={m} />)}
+          {recent.map((m) => <ResultRow key={m.id} code={code} m={m} />)}
         </section>
       )}
     </>
@@ -217,13 +217,13 @@ function CourtCard({ code, m }: { code: string; m: MatchDoc }) {
   );
 }
 
-function ResultRow({ m }: { m: MatchDoc }) {
+function ResultRow({ code, m }: { code: string; m: MatchDoc }) {
   const t = useT();
   const r = m.result!;
   const w = r.winner;
   const l: Team = w === 0 ? 1 : 0;
   return (
-    <div className="res-row">
+    <a className="res-row" href={`#/p/${code}/r/${m.id}`}>
       <span className="sw" style={{ background: teamColor(m, w) }} />
       <span className="sp">
         <span className="w">{teamNames(m, w)}</span> <span className="muted">{t.vs} {teamNames(m, l)}</span>
@@ -231,7 +231,7 @@ function ResultRow({ m }: { m: MatchDoc }) {
       <span className="num" style={{ fontSize: 17 }}>
         {r.scores.map((g) => (w === 0 ? `${g.a}–${g.b}` : `${g.b}–${g.a}`)).join(' · ')}
       </span>
-    </div>
+    </a>
   );
 }
 

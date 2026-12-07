@@ -183,16 +183,44 @@ await shot(A, '12-match-over');
 await B.locator('.done').waitFor({ timeout: 5000 });
 check('B sees match over', true);
 
-// Back to the lobby: result recorded, court free, table filled.
-await A.getByRole('button', { name: 'Back to courts' }).click();
+// Summary from the match-over panel.
+const final = await scores(A);
+await A.getByRole('button', { name: 'See summary' }).click();
 await A.setViewportSize({ width: 390, height: 844 });
+await A.locator('.res h1').waitFor({ timeout: 8000 });
+check('summary names the winners', (await A.locator('.res h1').textContent()) === 'Ton + Boss');
+await A.locator('.lc-line').waitFor({ timeout: 8000 });
+const rallies = Number(await A.locator('.facts > div').nth(2).locator('b').textContent());
+check('summary rally count', rallies === final[0] + final[1], `${rallies} vs ${final}`);
+const runText = await A.locator('.facts > div').nth(0).textContent();
+check('longest run shown', /^\d+Longest run · (Yellow|Pink)$/.test(runText), runText);
+const plot = A.locator('.lc-plot');
+const box = await plot.boundingBox();
+await A.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+check('chart tooltip on hover', /^\d+–\d+/.test(await A.locator('.lc-tip').textContent()), await A.locator('.lc-tip').textContent());
+await shot(A, '13-summary');
+await A.locator('details.rl summary').click();
+check('rally list (text view)', (await A.locator('details.rl p').textContent()).includes(`${final[0]}–${final[1]}`));
+check('next match offered', (await A.getByRole('button', { name: 'Start next match on Court 1' }).count()) === 1);
+
+// B opens the same summary from the lobby's recent results, in Thai.
+await B.getByRole('button', { name: 'กลับไปหน้าคอร์ด' }).click();
+await B.setViewportSize({ width: 390, height: 844 });
+await B.locator('.res-row').first().click();
+await B.locator('.res h1').waitFor({ timeout: 8000 });
+await B.locator('.lc-line').waitFor({ timeout: 8000 });
+check('B summary from lobby', (await B.locator('.res p').textContent()).startsWith('ชนะ'));
+await shot(B, '14-summary-light-th');
+
+// Back to the lobby: result recorded, court free, table filled.
+await A.getByRole('button', { name: 'Back' }).click();
 await A.locator('.res-row').first().waitFor({ timeout: 5000 });
 check('result in recent matches', (await A.locator('.res-row').count()) === 1);
 check('court 1 free again', (await A.getByRole('button', { name: 'Start a match on Court 1' }).count()) >= 1);
-await shot(A, '13-lobby-after');
+await shot(A, '15-lobby-after');
 await A.getByRole('button', { name: 'Table' }).click();
 check('table has 4 players', (await A.locator('tbody tr').count()) === 4);
-await shot(A, '14-table');
+await shot(A, '16-table');
 
 // Reload keeps the session (anonymous auth + prefs persist).
 await A.reload();
@@ -205,7 +233,7 @@ await A.getByRole('button', { name: /Dark/ }).click();
 await A.getByRole('button', { name: 'Done' }).click();
 check('dark theme applied', (await A.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
 await A.getByRole('button', { name: 'Courts' }).click();
-await shot(A, '15-lobby-dark');
+await shot(A, '17-lobby-dark');
 
 await browser.close();
 await server?.close();

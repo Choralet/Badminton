@@ -1,4 +1,4 @@
-import type { MatchConfig, MatchState, Team } from '../engine/match';
+import { effectivePoints, replay, type MatchConfig, type MatchEvent, type MatchState, type Team } from '../engine/match';
 
 export const COLORS = {
   red: '#E5484D',
@@ -193,3 +193,58 @@ export function newCode(rand: () => number = Math.random): string {
   return s;
 }
 export const isCode = (s: string) => /^[A-HJ-NP-Z2-9]{4}$/.test(s);
+
+export interface RallyPoint {
+  /** Score after this rally, in this game. */
+  score: [number, number];
+  /** Team 0's lead after this rally (negative = team 1 ahead). */
+  lead: number;
+  winner: Team;
+  server: Team;
+}
+export interface MatchStory {
+  games: { score: [number, number]; rallies: RallyPoint[] }[];
+  /** Longest unbroken run of rallies won by one team. */
+  longestRun: { team: Team; length: number } | null;
+  /** Per team: rallies served and how many of them it won. */
+  serve: [{ served: number; won: number }, { served: number; won: number }];
+  rallies: number;
+  /** First rally to last, when the rallies carry server times. */
+  durationMs: number | null;
+}
+
+/** Rally-by-rally story of a match, for the summary screen. Pure; replays the log. */
+export function matchStory(config: MatchConfig, events: readonly (MatchEvent & { at?: number | null })[]): MatchStory {
+  const points = effectivePoints(events);
+  const asEvents = (n: number): MatchEvent[] => points.slice(0, n).map((p) => ({ seq: p.seq, type: 'point', team: p.team }));
+  const games: MatchStory['games'] = [];
+  const serve: MatchStory['serve'] = [{ served: 0, won: 0 }, { served: 0, won: 0 }];
+  let run: { team: Team; length: number } | null = null;
+  let best: { team: Team; length: number } | null = null;
+  let before = replay(config, []);
+  for (let i = 0; i < points.length; i++) {
+    if (before.status === 'done') break;
+    const p = points[i]!;
+    const after = replay(config, asEvents(i + 1));
+    const ended = after.completed.length > before.completed.length;
+    const score: [number, number] = ended ? [...after.completed.at(-1)!.score] : [after.score[0], after.score[1]];
+    const g = before.gameNumber - 1;
+    (games[g] ??= { score: [0, 0], rallies: [] }).rallies.push({ score, lead: score[0] - score[1], winner: p.team, server: before.server.team });
+    games[g].score = score;
+    serve[before.server.team].served++;
+    if (before.server.team === p.team) serve[p.team].won++;
+    run = run && run.team === p.team ? { team: p.team, length: run.length + 1 } : { team: p.team, length: 1 };
+    if (!best || run.length > best.length) best = { ...run };
+    before = after;
+  }
+  const used = new Set(points.map((p) => p.seq));
+  const times = events.filter((e) => used.has(e.seq) && typeof e.at === 'number').map((e) => e.at as number);
+  const rallies = games.reduce((n, g) => n + g.rallies.length, 0);
+  return {
+    games,
+    longestRun: best,
+    serve,
+    rallies,
+    durationMs: times.length >= 2 ? Math.max(...times) - Math.min(...times) : null,
+  };
+}
