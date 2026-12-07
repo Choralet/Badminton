@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuttle Party mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Archivo:wdth,wght@62..125,500..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  courtside, quick, friendly; Thai first
+   IDEA   the club flip scoreboard, framed by the court itself
+   PICTURE the working screens: scoreboard (live), lobby, home, summary, table
+   COLOUR court-mat green ground, white lines; sides in sports-day yellow + pink
+   TYPE   Anuphan for UI (Thai+Latin), Archivo condensed 800 for numerals only */
+:root{color-scheme:dark;
+  --court:#0F4B3A;--court-2:#0B3D2F;--court-3:#14583F;--line:rgba(255,255,255,.5);--hair:rgba(255,255,255,.14);
+  --ink:#F3F6F1;--ink-2:#A9C2B4;--card:#F6F6F0;--card-2:#E6E7DE;--card-ink:#12201A;
+  --A:#F6C846;--A-ink:#2A2203;--B:#EF5A8C;--B-ink:#2B0714;
+  --page:#0A2E24;--ui:"Anuphan",system-ui,sans-serif;--num:"Archivo","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+::selection{background:var(--A);color:var(--A-ink)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--A);outline-offset:2px}
+.num{font-family:var(--num);font-variation-settings:"wdth" 62;font-weight:800;font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* presentation */
+.top{padding:28px max(5vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1480px;margin:auto}
+.top h1{font-size:32px;line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--ink-2);max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:999px;padding:3px;background:var(--court-2)}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 14px;min-height:36px;color:var(--ink-2);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card-ink)}
+.rail{display:flex;flex-wrap:wrap;gap:40px 32px;padding:24px max(5vw,16px) 40px;max-width:1480px;margin:auto;align-items:flex-start}
+@media(max-width:820px){.rail{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:20px}.rail>figure{scroll-snap-align:center}}
+figure{margin:0;flex:none}
+figcaption{margin-top:12px;max-width:360px;font-size:14px;color:var(--ink-2)}
+figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.dev{background:#050B09;border-radius:44px;padding:10px;box-shadow:0 24px 48px -12px rgba(0,0,0,.55)}
+.p .scr{width:360px;height:740px}
+.l .scr{width:760px;height:360px}
+.l figcaption{max-width:560px}
+.scr{border-radius:34px;overflow:hidden;background:var(--court);position:relative;display:flex;flex-direction:column}
+.status{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:12px;font-weight:600}
+.body{flex:1;overflow:hidden;padding:4px 18px 0;display:flex;flex-direction:column;gap:18px}
+
+/* shared app parts */
+h2{font-size:22px;line-height:1.15;margin:0;font-weight:700}
+h3{font-size:15px;margin:0;font-weight:600;color:var(--ink-2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;padding:0 18px}
+.btn.pri{background:var(--A);color:var(--A-ink)}
+.btn.sec{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:40px;font-size:15px;border-radius:12px;padding:0 14px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.muted{color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--court-2);border:1px solid var(--hair)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--A);display:inline-block}
+.live .dot{animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(246,200,70,.6)}100%{box-shadow:0 0 0 8px rgba(246,200,70,0)}}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--hair);background:var(--court-2);padding:6px 6px 18px}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--ink-2);min-height:48px;justify-content:center}
+.tabs button.on{color:var(--ink)}
+.tabs button.on svg{color:var(--A)}
+
+/* flip digits */
+.flip{display:inline-flex;gap:.06em}
+.fc{position:relative;display:inline-grid;place-items:center;width:.68em;height:1em;border-radius:.07em;background:linear-gradient(var(--card) 50%,var(--card-2) 50%);color:var(--card-ink);line-height:1;box-shadow:0 .03em .06em rgba(0,0,0,.35)}
+.fc::after{content:"";position:absolute;left:0;right:0;top:50%;height:.012em;min-height:1px;background:rgba(0,0,0,.28)}
+.fc.blank{visibility:hidden}
+.fc.go{animation:flip .26s cubic-bezier(.2,.7,.2,1)}
+@keyframes flip{0%{transform:perspective(4em) rotateX(0)}45%{transform:perspective(4em) rotateX(-88deg)}55%{transform:perspective(4em) rotateX(88deg)}100%{transform:perspective(4em) rotateX(0)}}
+
+/* court strip (signature) */
+.strip{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--line);border-radius:4px;position:relative;background:var(--court-3)}
+.strip::before{content:"";position:absolute;top:-6px;bottom:-6px;left:50%;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;z-index:1}
+.half{display:grid;grid-template-rows:1fr 1fr}
+.half.L{grid-template-columns:1fr 14%}.half.R{grid-template-columns:14% 1fr}
+.half .box{display:flex;align-items:center;gap:6px;padding:0 8px;font-size:13px;font-weight:600;border-bottom:1.5px solid var(--line);min-height:26px;white-space:nowrap;overflow:hidden}
+.half .box:nth-last-child(-n+2){border-bottom:0}
+.half.L .box:nth-child(odd){border-right:1.5px solid var(--line)}
+.half.R .box:nth-child(even){border-left:1.5px solid var(--line);justify-content:flex-end}
+.half.R .box:nth-child(even) .pl{order:2}
+.box .pl{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 7px}
+.box.srv .pl{background:var(--t);color:var(--ti)}
+.box.rcv .pl{box-shadow:inset 0 0 0 1.5px var(--t)}
+.box .side{font-size:11px;color:var(--ink-2);font-weight:500}
+svg.sh{width:14px;height:14px}
+
+/* home */
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.mark svg{width:34px;height:34px}
+.hero{margin-top:22px}
+.hero h2{font-size:30px;line-height:1.12}
+.hero p{margin:8px 0 0;color:var(--ink-2)}
+.code{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.code span{height:60px;border-radius:12px;background:var(--card);color:var(--card-ink);display:grid;place-items:center;font-size:34px}
+.code span.e{background:var(--court-2);border:1.5px dashed var(--line)}
+.list{display:flex;flex-direction:column}
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair)}
+.list .it:last-child{border-bottom:0}
+.it .t{font-weight:600}
+.it .s{font-size:13px;color:var(--ink-2)}
+.rec{font-size:13px;font-weight:600;text-align:right;white-space:nowrap}
+
+/* lobby */
+.ph{display:flex;align-items:flex-start;gap:10px}
+.ph .code-chip{font-family:var(--num);font-variation-settings:"wdth" 75;font-weight:800;font-size:18px;letter-spacing:.04em}
+.ct{width:100%;text-align:left;background:none;border:0;border-radius:0;display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.ct .sc{font-size:30px}
+.ct .strip .box{min-height:22px;font-size:12px}
+.mini-state{font-size:13px;font-weight:600}
+.next{border:1.5px solid var(--A);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;background:rgba(246,200,70,.06)}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-weight:600}
+.vs i{font-style:normal;color:var(--ink-2);font-size:13px}
+.vs div:last-child{text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips .chip{font-weight:600;padding:5px 10px}
+.chips .chip small{font-weight:500;color:var(--ink-2);font-size:12px}
+.nx{border-top:1px solid var(--hair);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+
+/* scoreboard */
+.sb{flex:1;display:flex;flex-direction:column}
+.bar{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 0 20px;background:var(--court-2);font-size:14px}
+.bar .state{font-weight:700;color:var(--A);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:1px solid var(--hair);background:var(--court);border-radius:10px;min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-weight:600;font-size:14px}
+.halves{flex:1;display:grid;grid-template-columns:1fr 1fr;position:relative}
+.tap{border:0;padding:10px 18px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;background:var(--t);color:var(--ti);position:relative}
+.tap:active{filter:brightness(.94)}
+.tap .who{align-self:stretch;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.tap .who .g{margin-left:auto;display:flex;gap:5px}
+.tap .who .g i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;display:block}
+.tap .who .g i.w{background:currentColor}
+.tap .big{font-size:150px;margin-top:2px}
+.court-row{flex:none;padding:10px 14px 12px;background:var(--court)}
+.court-row .strip .box{min-height:30px;font-size:13px}
+.toast{position:absolute;left:50%;top:56px;transform:translate(-50%,-8px);opacity:0;background:var(--card);color:var(--card-ink);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;white-space:nowrap;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);z-index:3}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.done{position:absolute;inset:46px 0 0;background:rgba(11,61,47,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:4;text-align:center}
+.done.on{display:flex}
+.done h2{font-size:28px}
+
+/* summary */
+.res{border-radius:18px;background:var(--A);color:var(--A-ink);padding:16px;display:flex;flex-direction:column;gap:10px}
+.res h2{font-size:26px}
+.games{display:flex;gap:14px;font-size:26px}
+.games .gm{display:flex;flex-direction:column;align-items:center;gap:2px}
+.games small{font:600 12px var(--ui)}
+.fig{position:relative;height:120px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.facts div{border-top:1px solid var(--hair);padding-top:8px}
+.facts b{display:block;font-size:22px;font-family:var(--num);font-variation-settings:"wdth" 75;font-weight:800}
+.facts span{font-size:13px;color:var(--ink-2)}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:12px;font-weight:600;color:var(--ink-2);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:nth-child(-n+2){text-align:left}
+td{padding:10px 4px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}
+td:nth-child(-n+2){text-align:left}
+td.n{font-family:var(--num);font-variation-settings:"wdth" 75;font-weight:700;font-size:17px}
+td.rk{color:var(--ink-2);width:24px}
+tr.me td{background:rgba(246,200,70,.08)}
+.pos{color:var(--A)}.neg{color:var(--B)}
+
+/* notes */
+.notes{max-width:1480px;margin:auto;padding:8px max(5vw,16px) 56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.notes h3{color:var(--ink);font-size:17px;margin-bottom:8px}
+.notes p,.notes li{color:var(--ink-2);font-size:15px;margin:0 0 6px}
+.notes ul{padding-left:18px;margin:0}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.sw span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.sw i{width:22px;height:22px;border-radius:6px;display:block;border:1px solid var(--hair)}
+.small{font-size:13px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.fc.go,.live .dot{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shuttle" viewBox="0 0 24 24"><path d="M12 22a3 3 0 0 0 3-3h-6a3 3 0 0 0 3 3Z" fill="currentColor" stroke="none"/><path d="M9 19 5 4M15 19l4-15M10.5 19 9.5 3M13.5 19l1-16M5 4c4-1.5 10-1.5 14 0M6.6 10c3.4-1 7.4-1 10.8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-court" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 4v16M3 12h18"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<header class="top">
+  <div>
+    <h1 data-t="pageTitle"></h1>
+    <p data-t="pageLede"></p>
+  </div>
+  <div class="seg" role="group" aria-label="Language">
+    <button type="button" data-lang="th" aria-pressed="true">ไทย</button>
+    <button type="button" data-lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<main class="rail">
+  <!-- 1 HOME -->
+  <figure class="p">
+    <div class="dev"><div class="scr">
+      <div class="status"><span>19:42</span><span>5G ▪▪▪</span></div>
+      <div class="body">
+        <div class="row"><div class="mark"><svg class="sh"><use href="#i-shuttle"/></svg>Shuttle Party</div></div>
+        <div class="hero"><h2 data-t="homeTitle"></h2><p data-t="homeLede"></p></div>
+        <button class="btn pri" type="button"><svg class="i"><use href="#i-plus"/></svg><span data-t="create"></span></button>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <h3 data-t="joinLabel"></h3>
+          <div class="code num"><span>K</span><span>X</span><span>7</span><span class="e"></span></div>
+          <div class="row"><button class="btn sec sm sp" type="button"><svg class="i"><use href="#i-qr"/></svg><span data-t="scan"></span></button><button class="btn pri sm sp" type="button" data-t="join"></button></div>
+        </div>
+        <div><h3 data-t="past"></h3><div class="list" id="past"></div></div>
+      </div>
+    </div></div>
+    <figcaption><b data-t="c1"></b><span data-t="c1s"></span></figcaption>
+  </figure>
+
+  <!-- 2 LOBBY -->
+  <figure class="p">
+    <div class="dev"><div class="scr">
+      <div class="status"><span>20:15</span><span>5G ▪▪▪</span></div>
+      <div class="body" style="gap:10px">
+        <div class="ph">
+          <div class="sp"><h2>ก๊วนจันทร์</h2><div class="small"><span data-t="today"></span> · <span data-t="members"></span></div></div>
+          <button class="ib" type="button"><span class="code-chip">KX7P</span><svg class="i"><use href="#i-qr"/></svg></button>
+        </div>
+        <div id="courts"></div>
+        <div class="next">
+          <div class="row"><b data-t="upnext"></b><span class="sp"></span><span class="small" data-t="fair"></span></div>
+          <div class="vs"><div>ปิง<br>นุ่น</div><i>vs</i><div>Boss<br>มิว</div></div>
+          <button class="btn pri sm" type="button" data-t="sendTo"></button>
+        </div>
+        <div class="q"><h3 data-t="waiting"></h3><div class="chips" id="queue"></div></div>
+      </div>
+      <nav class="tabs" id="tabs1"></nav>
+    </div></div>
+    <figcaption><b data-t="c2"></b><span data-t="c2s"></span></figcaption>
+  </figure>
+
+  <!-- 3 SCOREBOARD -->
+  <figure class="l">
+    <div class="dev"><div class="scr" id="sbScr">
+      <div class="sb">
+        <div class="bar">
+          <button class="ib" type="button" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+          <b><span data-t="court"></span> 1</b><span class="muted" id="gameLbl"></span>
+          <span class="state" id="state"></span><span class="sp"></span>
+          <span class="chip live"><span class="dot"></span><span data-t="watching"></span></span>
+          <button class="ib" type="button" id="undo"><svg class="i"><use href="#i-undo"/></svg><span data-t="undo"></span></button>
+        </div>
+        <div class="halves" id="halves"></div>
+        <div class="court-row"><div class="strip" id="strip"></div></div>
+        <div class="toast" id="toast" role="status"></div>
+        <div class="done" id="done"><h2 id="doneT"></h2><p class="muted" id="doneS" style="margin:0"></p><button class="btn pri sm" type="button" id="again" data-t="again"></button></div>
+      </div>
+    </div></div>
+    <figcaption><b data-t="c3"></b><span data-t="c3s"></span></figcaption>
+  </figure>
+
+  <!-- 4 SUMMARY -->
+  <figure class="p">
+    <div class="dev"><div class="scr">
+      <div class="status"><span>20:41</span><span>5G ▪▪▪</span></div>
+      <div class="body" style="gap:16px">
+        <div class="row"><button class="ib" type="button" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><span class="small"><span data-t="court"></span> 2 · <span data-t="final"></span></span></div>
+        <div class="res">
+          <span style="font-weight:600;font-size:14px" data-t="yellowTeam"></span>
+          <h2>ต้น + แบงค์ <span data-t="win21"></span></h2>
+          <div class="games num" id="games"></div>
+        </div>
+        <div><h3 data-t="momentum"></h3><div class="fig" id="mom"></div><div class="row small"><span class="dot"></span><span data-t="leadY"></span><span class="sp"></span><span class="dot" style="background:var(--B)"></span><span data-t="leadP"></span></div></div>
+        <div class="facts">
+          <div><b>7</b><span data-t="run"></span></div>
+          <div><b>62%</b><span data-t="srvWon"></span></div>
+          <div><b>38</b><span data-t="longest"></span></div>
+          <div><b>46</b><span data-t="minutes"></span></div>
+        </div>
+        <div class="nx" style="margin-top:auto"><h3 data-t="nextOn2"></h3><div class="vs"><div>ปิง + นุ่น</div><i>vs</i><div>Boss + มิว</div></div></div>
+        <div class="row" style="margin-bottom:22px"><button class="btn sec sm" type="button"><svg class="i"><use href="#i-share"/></svg><span data-t="share"></span></button><button class="btn pri sm sp" type="button" data-t="nextMatch"></button></div>
+      </div>
+    </div></div>
+    <figcaption><b data-t="c4"></b><span data-t="c4s"></span></figcaption>
+  </figure>
+
+  <!-- 5 STATS -->
+  <figure class="p">
+    <div class="dev"><div class="scr">
+      <div class="status"><span>21:58</span><span>5G ▪▪▪</span></div>
+      <div class="body" style="gap:14px">
+        <div class="row"><h2 class="sp" data-t="table"></h2></div>
+        <div class="seg" role="group"><button type="button" aria-pressed="false" data-t="tToday"></button><button type="button" aria-pressed="true" data-t="tAll"></button></div>
+        <table><thead><tr><th>#</th><th data-t="cPlayer"></th><th data-t="cWL"></th><th>+/−</th><th data-t="cPlayed"></th></tr></thead><tbody id="tbl"></tbody></table>
+        <p class="small" style="margin:0" data-t="tblNote"></p>
+      </div>
+      <nav class="tabs" id="tabs2"></nav>
+    </div></div>
+    <figcaption><b data-t="c5"></b><span data-t="c5s"></span></figcaption>
+  </figure>
+</main>
+
+<section class="notes">
+  <div>
+    <h3 data-t="nDir"></h3>
+    <div class="sw">
+      <span><i style="background:#0F4B3A"></i><span data-t="swCourt"></span></span>
+      <span><i style="background:#F6F6F0"></i><span data-t="swCard"></span></span>
+      <span><i style="background:#F6C846"></i><span data-t="swA"></span></span>
+      <span><i style="background:#EF5A8C"></i><span data-t="swB"></span></span>
+    </div>
+    <p data-t="nDirP"></p>
+  </div>
+  <div><h3 data-t="nTry"></h3><ul><li data-t="try1"></li><li data-t="try2"></li><li data-t="try3"></li><li data-t="try4"></li></ul></div>
+  <div><h3 data-t="nAsk"></h3><ul><li data-t="ask1"></li><li data-t="ask2"></li><li data-t="ask3"></li></ul><p class="small" data-t="sample"></p></div>
+</section>
+
+<script>
+{
+const T={
+th:{pageTitle:"Shuttle Party · ม็อกอัป v0.1",pageLede:"5 หน้าจอหลักของแอป ลองกดหน้ากระดานคะแนนได้จริง นับแต้มและการเสิร์ฟตามกติกา BWF",
+homeTitle:"นับแต้มแบดกับเพื่อน เห็นพร้อมกันทุกเครื่อง",homeLede:"เปิดก๊วน แชร์โค้ด แล้วใครก็กดนับแต้มได้",create:"เปิดก๊วนใหม่",joinLabel:"มีโค้ดจากเพื่อน?",scan:"สแกน QR",join:"เข้าร่วม",past:"ก๊วนที่ผ่านมา",
+today:"จ. 7 ธ.ค.",members:"10 คน · 2 คอร์ด",court:"คอร์ด",upnext:"คิวถัดไป",fair:"เล่นน้อยสุด · รอนานสุด",sendTo:"ส่งลงคอร์ด 2 ทันทีที่ว่าง",waiting:"รอคิว",played:"เล่นแล้ว",games:"เกม",min:"นาที",
+tabs:["คอร์ด","คิว","ผู้เล่น","สถิติ"],live:"กำลังแข่ง",gameN:"เกม",watching:"4 เครื่อง · ทุกคนกดได้",undo:"ย้อน",
+interval:"พักครึ่ง 60 วิ",gamePoint:"เกมพอยต์",matchPoint:"แมตช์พอยต์",deuce:"ดิวส์",changeEnds:"เปลี่ยนแดน",tapHint:"แตะฝั่งที่ได้แต้ม",
+right:"ขวา",left:"ซ้าย",dedupe:"2 เครื่องกดแต้มเดียวกัน · นับ 1 แต้ม",yellow:"ทีมเหลือง",pink:"ทีมชมพู",wins:"ชนะ",again:"เริ่มแมตช์ใหม่",matchOver:"จบแมตช์",
+final:"จบแล้ว",yellowTeam:"ทีมเหลือง",win21:"ชนะ 2–1",momentum:"เกม 3 แต้มต่อแต้ม",leadY:"เหลืองนำ",leadP:"ชมพูนำ",run:"แต้มติดยาวสุด (ต้น เสิร์ฟ)",srvWon:"ได้แต้มตอนเสิร์ฟเอง",longest:"แรลลี่ยาวสุด (ครั้ง)",minutes:"นาที",share:"แชร์",nextMatch:"เรียกคู่ถัดไปลงคอร์ด",nextOn2:"คู่ถัดไปที่คอร์ด 2",
+table:"ตารางก๊วน",tToday:"วันนี้",tAll:"ทั้งหมด",cPlayer:"ผู้เล่น",cWL:"ชนะ–แพ้",cPlayed:"แมตช์",tblNote:"เก็บทุกแมตช์ตั้งแต่ก๊วนแรก",
+c1:"1 · หน้าแรก",c1s:"เปิดก๊วน หรือกรอกโค้ด 4 ตัว / สแกน QR เข้าร่วม ไม่ต้องสมัครสมาชิก ใช้แค่ชื่อเล่น",
+c2:"2 · ล็อบบี้ก๊วน (2 คอร์ด + คิว)",c2s:"ทั้งสองคอร์ดดูได้ในหน้าเดียว แถบคอร์ดเล็กบอกว่าใครยืนช่องไหน ใครเสิร์ฟ คิวแนะนำคู่ถัดไปให้อย่างยุติธรรม",
+c3:"3 · กระดานคะแนน (กดได้จริง)",c3s:"แตะฝั่งที่ได้แต้ม แถบสนามด้านล่างบอกคนเสิร์ฟ (สีทึบ) และคนรับ (ขอบ) ตามช่องจริง กดฝั่งเดียวกันสองครั้งเร็ว ๆ = จำลอง 2 เครื่องกดพร้อมกัน",
+c4:"4 · สรุปแมตช์",c4s:"สกอร์ทุกเกม กราฟแต้มนำ ข้อมูลน่าสนใจ แล้วเรียกคู่ถัดไปได้ทันที",
+c5:"5 · ตารางก๊วน",c5s:"สถิติตลอดกาลของทุกคนในก๊วน เพราะเราเก็บผลทุกแมตช์ไว้",
+nDir:"แนวทางดีไซน์: กระดานพลิกแต้มบนพื้นสนาม",swCourt:"เขียวพื้นสนาม",swCard:"การ์ดตัวเลข",swA:"เหลือง (กีฬาสี)",swB:"ชมพู (กีฬาสี)",
+nDirP:"พื้นเขียวเข้มแบบพื้นยางสนาม เส้นขาวแบบเส้นคอร์ด ตัวเลขบนการ์ดพลิกแบบป้ายคะแนนตามสนาม แต่ละฝั่งใช้สีแบบกีฬาสี และมีชื่อทีมกำกับเสมอ ไม่ใช้สีอย่างเดียว พื้นเข้มเพราะใช้ใต้ไฟสนาม อ่านจากม้านั่งระยะ 2–3 เมตรได้",
+nTry:"ลองกดดู",try1:"แตะฝั่งเหลืองหรือชมพูเพื่อให้แต้ม การ์ดจะพลิก",try2:"ดูแถบสนามด้านล่าง คนเสิร์ฟย้ายช่องตามกติกาคู่",try3:"กดฝั่งเดียวกันเร็ว ๆ สองครั้ง ระบบนับแต้มเดียว",try4:"ถึง 11 ในเกม 3 หรือจบเกม ฝั่งจะสลับตามการเปลี่ยนแดนจริง",
+nAsk:"อยากให้ช่วยตัดสินใจ",ask1:"โทนนี้ (เขียวสนาม + เหลือง/ชมพู) ใช่ไหม หรืออยากลองอีกแนว",ask2:"ให้แต่ละทีมเลือกสีกีฬาสีเองตอนตั้งแมตช์ไหม",ask3:"ชื่อแอป: ใช้ Shuttle Party หรือมีชื่อในใจ",sample:"ชื่อและคะแนนทั้งหมดเป็นข้อมูลตัวอย่าง"},
+en:{pageTitle:"Shuttle Party · mockup v0.1",pageLede:"The app's five main screens. The scoreboard is live: it scores and tracks serve by BWF rules.",
+homeTitle:"Keep badminton score with friends, live on every phone",homeLede:"Start a party, share the code, and anyone can score.",create:"Start a party",joinLabel:"Got a code from a friend?",scan:"Scan QR",join:"Join",past:"Past parties",
+today:"Mon 7 Dec",members:"10 people · 2 courts",court:"Court",upnext:"Up next",fair:"fewest games · longest wait",sendTo:"Send to Court 2 when it frees up",waiting:"Waiting",played:"played",games:"games",min:"min",
+tabs:["Courts","Queue","Players","Stats"],live:"Live",gameN:"Game",watching:"4 phones · anyone can score",undo:"Undo",
+interval:"Interval · 60 s",gamePoint:"Game point",matchPoint:"Match point",deuce:"Deuce",changeEnds:"Change ends",tapHint:"Tap the side that won the rally",
+right:"R",left:"L",dedupe:"Two phones tapped the same rally · counted once",yellow:"Yellow",pink:"Pink",wins:"wins",again:"New match",matchOver:"Match over",
+final:"Final",yellowTeam:"Yellow team",win21:"win 2–1",momentum:"Game 3, rally by rally",leadY:"Yellow ahead",leadP:"Pink ahead",run:"Longest run (Ton serving)",srvWon:"Points won on own serve",longest:"Longest rally (shots)",minutes:"Minutes",share:"Share",nextMatch:"Call next match",nextOn2:"Next on Court 2",
+table:"Party table",tToday:"Today",tAll:"All time",cPlayer:"Player",cWL:"W–L",cPlayed:"Played",tblNote:"Every match kept since the first party",
+c1:"1 · Home",c1s:"Start a party, or join with a 4-character code or QR. No sign-up, just a nickname.",
+c2:"2 · Party lobby (2 courts + queue)",c2s:"Both courts on one screen. The mini court shows who stands in which box and who serves. The queue suggests the next match fairly.",
+c3:"3 · Scoreboard (live, try it)",c3s:"Tap the side that won. The court strip marks the server (filled) and receiver (outlined) in their real boxes. Two fast taps on one side simulate two phones tapping at once.",
+c4:"4 · Match summary",c4s:"Every game score, the lead chart, a few facts, then call the next match straight away.",
+c5:"5 · Party table",c5s:"All-time standings for the group, since every result is kept.",
+nDir:"Design direction: the flip scoreboard on the court",swCourt:"Court green",swCard:"Flip card",swA:"Sports-day yellow",swB:"Sports-day pink",
+nDirP:"A deep court-mat green ground with white court lines; digits on flip cards like a club scoreboard; each side in a Thai sports-day house colour, always labelled too. Dark because it's used under court lights and read from the bench 2–3 m away.",
+nTry:"Try it",try1:"Tap yellow or pink to give a point; the card flips.",try2:"Watch the court strip: the server changes box per doubles rules.",try3:"Tap one side twice fast: it counts once.",try4:"At 11 in game 3, or after a game, the sides swap like real ends.",
+nAsk:"Decisions for you",ask1:"Is this look (court green + yellow/pink) right, or try another direction?",ask2:"Let each team pick its sports-day colour at match setup?",ask3:"Name: keep Shuttle Party, or do you have one?",sample:"All names and scores are sample data."}};
+let L="th";
+const tr=k=>T[L][k];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const flip=(n,cls="")=>{const s=String(n).padStart(2," ");return `<span class="flip num ${cls}">${[...s].map(d=>`<span class="fc${d===" "?" blank":""}">${d===" "?"0":d}</span>`).join("")}</span>`};
+const sh=`<svg class="sh"><use href="#i-shuttle"/></svg>`;
+
+/* static data */
+const past=[["ก๊วนพฤหัส","3 ธ.ค.","Thu 3 Dec",18,"5–3"],["ก๊วนจันทร์","30 พ.ย.","Mon 30 Nov",21,"6–4"],["แบดหลังสอบ","26 พ.ย.","Thu 26 Nov",12,"2–4"]];
+const queue=[["ปิง",3,14],["นุ่น",3,12],["Boss",4,9],["มิว",4,6],["โอ๊ต",5,2]];
+const table=[["ต้น",31,12,"+148",43],["Ploy",27,15,"+96",42],["แบงค์",26,17,"+71",43],["ปิง",22,19,"+12",41],["มิว",20,22,"−8",42],["Boss",18,23,"−35",41],["นุ่น",15,24,"−77",39],["โอ๊ต",12,29,"−121",41]];
+
+/* court strip: t0 = team on left half, t1 = right half; pos[t]=[rightCourtName,leftCourtName]; srv={t,court(0 right,1 left)} */
+function strip(o){
+  const box=(t,ci,name)=>{const isS=o.srv&&o.srv.t===t&&o.srv.c===ci, isR=o.srv&&o.srv.t!==t&&o.srv.c===ci;
+    return `<div class="box${isS?" srv":""}${isR?" rcv":""}" style="--t:var(--${o.col[t]});--ti:var(--${o.col[t]}-ink)"><span class="pl">${isS?sh:""}${esc(name)}</span><span class="side">${tr(ci?"left":"right")}</span></div>`};
+  // left half faces right: its right court is the bottom row. right half faces left: its right court is the top row.
+  const [a,b]=o.teams;
+  const Lh=`<div class="half L">${box(a,1,o.pos[a][1])}<div class="box"></div>${box(a,0,o.pos[a][0])}<div class="box"></div></div>`;
+  const Rh=`<div class="half R"><div class="box"></div>${box(b,0,o.pos[b][0])}<div class="box"></div>${box(b,1,o.pos[b][1])}</div>`;
+  return Lh+Rh;
+}
+
+/* scoring engine (doubles, BWF rally point) */
+const P=[["ต้น","แบงค์"],["Ploy","บอส"]];
+let st,hist,last={t:-1,at:0};
+function fresh(){return{sc:[0,0],g:[0,0],gn:1,srv:0,pos:[[0,1],[0,1]],ends:false,done:false,note:"",gs:[]}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function point(t,quiet){
+  if(st.done)return;
+  hist.push(clone(st));
+  const o=1-t;st.note="";
+  if(st.srv===t)st.pos[t].reverse();else st.srv=t;
+  st.sc[t]++;
+  const a=st.sc[t],b=st.sc[o];
+  if((a>=21&&a-b>=2)||a===30){
+    st.g[t]++;st.gs.push([...st.sc]);
+    if(st.g[t]===2){st.done=true;st.note="";return}
+    st.gn++;st.sc=[0,0];st.srv=t;st.ends=!st.ends;st.note="changeEnds";return;
+  }
+  if(a===11&&b<11){st.note="interval";if(st.gn===3){st.ends=!st.ends;st.note="changeEnds"}}
+}
+function stateText(){
+  if(st.done)return tr("matchOver");
+  if(st.note)return tr(st.note);
+  const [x,y]=st.sc;
+  for(const t of [0,1]){const a=st.sc[t],b=st.sc[1-t];
+    if((a>=20&&a>b)||a===29)return tr(st.g[t]===1?"matchPoint":"gamePoint")+" · "+tr(t?"pink":"yellow")}
+  if(x>=20&&x===y)return tr("deuce");
+  return tr("tapHint");
+}
+function render(flipT){
+  const order=st.ends?[1,0]:[0,1],col=["A","B"];
+  $("#gameLbl").textContent=`· ${tr("gameN")} ${st.gn}`;
+  $("#state").textContent=stateText();
+  $("#halves").innerHTML=order.map(t=>`<button class="tap" type="button" data-team="${t}" style="--t:var(--${col[t]});--ti:var(--${col[t]}-ink)" aria-label="${tr(t?"pink":"yellow")} +1">
+    <span class="who">${esc(P[t].join(" + "))}<span class="g">${[0,1].map(i=>`<i class="${st.g[t]>i?"w":""}"></i>`).join("")}</span></span>
+    ${flip(st.sc[t],"big"+(flipT===t?" fl":""))}</button>`).join("");
+  if(flipT!=null)document.querySelectorAll(".fl .fc").forEach(c=>c.classList.add("go"));
+  const c=st.sc[st.srv]%2;
+  $("#strip").innerHTML=strip({teams:order,col,pos:[0,1].map(t=>st.pos[t].map(i=>P[t][i])),srv:{t:st.srv,c}});
+  const d=$("#done");d.classList.toggle("on",st.done);
+  if(st.done){const w=st.g[0]===2?0:1;$("#doneT").textContent=`${tr(w?"pink":"yellow")} ${tr("wins")} ${st.g[w]}–${st.g[1-w]}`;$("#doneS").textContent=st.gs.map(s=>s.join("–")).join(" · ")}
+  $("#undo").disabled=!hist.length;
+}
+function seed(){st=fresh();hist=[];
+  const p1="ABAABBABAAAB",p2="BABBAABAB";let i=0; // sample rallies
+  while(st.gn===1)point(p1[i++%p1.length]==="A"?0:1);
+  i=0;while(st.sc[0]+st.sc[1]<25)point(p2[i++%p2.length]==="A"?0:1);
+  st.note="";hist=[];}
+const toast=m=>{const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),1600)};
+$("#halves").addEventListener("click",e=>{const b=e.target.closest(".tap");if(!b)return;const t=+b.dataset.team,now=performance.now();
+  if(last.t===t&&now-last.at<650){toast(tr("dedupe"));last.at=now;return}
+  last={t,at:now};point(t);render(t);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}});
+$("#undo").addEventListener("click",()=>{if(!hist.length)return;st=hist.pop();last={t:-1,at:0};render()});
+$("#again").addEventListener("click",()=>{st=fresh();hist=[];render()});
+
+/* lobby */
+function lobby(){
+  const c1={teams:[0,1],col:["A","B"],pos:[["แบงค์","ต้น"],["บอส","Ploy"]],srv:{t:0,c:1}};
+  const c2={teams:[0,1],col:["A","B"],pos:[["ฟ้า","เจ"],["พลอย","โอ๊ต"]],srv:{t:1,c:0}};
+  const row=(n,o,sa,sb,meta,state)=>`<button type="button" class="ct"><div class="row"><div class="sp"><div class="row" style="gap:8px"><b>${tr("court")} ${n}</b><span class="live"><span class="dot"></span></span></div>
+    <div class="small">${meta}${state?` · <b style="color:var(--A)">${state}</b>`:""}</div></div><span class="sc">${flip(sa)}</span><span class="muted">–</span><span class="sc">${flip(sb)}</span></div>
+    <div class="strip">${strip(o)}</div></button>`;
+  $("#courts").innerHTML=row(1,c1,9,11,`${tr("gameN")} 2 · 1–0`,"")+row(2,c2,17,20,`${tr("gameN")} 3 · 1–1`,tr("matchPoint"));
+  $("#queue").innerHTML=queue.map(([n,g,w])=>`<span class="chip">${esc(n)} <small>${g} ${tr("games")} · ${w} ${tr("min")}</small></span>`).join("");
+}
+const tabs=on=>[["court",0],["queue",1],["users",2],["chart",3]].map(([ic,i])=>`<button type="button" class="${i===on?"on":""}"><svg class="i"><use href="#i-${ic}"/></svg>${tr("tabs")[i]}</button>`).join("");
+
+/* summary chart: game 3 lead, rally by rally */
+function mom(){
+  const r="AABBBABAAABBAAAAAAABABBABAABBABBAAB";let v=0;const pts=[0];for(const c of r){v+=c==="A"?1:-1;pts.push(v)}
+  const W=324,H=120,mx=Math.max(...pts.map(Math.abs))+1,x=i=>i/(pts.length-1)*W,y=v=>H/2-v/mx*(H/2-6);
+  const line=pts.map((p,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join("");
+  $("#mom").innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="lead chart">
+   <defs><clipPath id="up"><rect width="${W}" height="${H/2}"/></clipPath><clipPath id="dn"><rect y="${H/2}" width="${W}" height="${H/2}"/></clipPath></defs>
+   <line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"/>
+   <path d="${line}L${W},${H/2}L0,${H/2}Z" fill="#F6C846" opacity=".85" clip-path="url(#up)"/>
+   <path d="${line}L${W},${H/2}L0,${H/2}Z" fill="#EF5A8C" opacity=".85" clip-path="url(#dn)"/>
+   <path d="${line}" fill="none" stroke="#F3F6F1" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  $("#games").innerHTML=[[21,18],[19,21],[21,16]].map(([a,b],i)=>`<div class="gm">${flip(a)}<small>${tr("gameN")} ${i+1} · ${b}</small></div>`).join("");
+}
+
+function all(){
+  document.documentElement.lang=L;
+  document.querySelectorAll("[data-t]").forEach(e=>{e.textContent=tr(e.dataset.t)});
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===L));
+  $("#past").innerHTML=past.map(([n,dt,de,m,wl])=>`<div class="it"><div class="sp"><div class="t">${esc(n)}</div><div class="s">${L==="th"?dt:de} · ${m} ${L==="th"?"แมตช์":"matches"}</div></div><span class="rec">${wl}</span></div>`).join("");
+  $("#tbl").innerHTML=table.map(([n,w,l,d,p],i)=>`<tr class="${i===2?"me":""}"><td class="rk">${i+1}</td><td>${esc(n)}</td><td class="n">${w}–${l}</td><td class="n ${d[0]==="+"?"pos":"neg"}">${d}</td><td class="n">${p}</td></tr>`).join("");
+  $("#tabs1").innerHTML=tabs(0);$("#tabs2").innerHTML=tabs(3);
+  lobby();mom();render();
+}
+document.querySelector(".top .seg").addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(b){L=b.dataset.lang;all()}});
+seed();all();
+}
+</script>
+</body>
+</html>
