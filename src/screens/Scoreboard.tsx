@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { replay, undoTarget, type MatchEvent, type MatchState, type Team } from '../engine/match';
 import { abandonMatch, appendEvent, isDenied, publishState, type AppendOutcome } from '../data/api';
 import { useMatch } from '../data/hooks';
@@ -9,6 +9,7 @@ import { Flip } from '../ui/Flip';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { Strip } from '../ui/Strip';
+import { swapEnds } from '../ui/motion';
 import { useToast } from '../ui/toast';
 import { errText, Toast } from './common';
 import { teamColor, teamLabel, teamNames } from './teams';
@@ -188,6 +189,15 @@ function Board({ code, match, events, onBack, onStopped }: {
   const canUndo = undoTarget(events) !== null;
   const lastTeam = s.last?.team;
 
+  // Change of ends: the two colour halves trade places by sliding past each other, not by jumping.
+  const halves = useRef<HTMLDivElement>(null);
+  const wasSwapped = useRef(s.endsSwapped);
+  useLayoutEffect(() => {
+    if (wasSwapped.current === s.endsSwapped) return;
+    wasSwapped.current = s.endsSwapped;
+    if (halves.current) swapEnds([...halves.current.querySelectorAll<HTMLElement>('.tap')]);
+  }, [s.endsSwapped]);
+
   return (
     <div className="sb">
       <div className="bar">
@@ -209,7 +219,7 @@ function Board({ code, match, events, onBack, onStopped }: {
       </div>
       {!online && <div className="offline">{t.offlineBadge}</div>}
 
-      <div className="halves">
+      <div className="halves" ref={halves}>
         {order.map((team) => (
           <button
             key={team}

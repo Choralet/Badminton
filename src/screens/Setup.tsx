@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { DEFAULT_TARGET, MAX_TARGET, MIN_TARGET, rules, type Team } from '../engine/match';
 import { addPlayer, createMatch } from '../data/api';
 import type { useParty } from '../data/hooks';
@@ -6,6 +6,7 @@ import { COLORS, COLOR_KEYS, DEFAULT_COLORS, playingIds, type ColorKey, type Pla
 import { useT } from '../i18n';
 import { back, go } from '../router';
 import { Icon } from '../ui/Icon';
+import { flyFrom } from '../ui/motion';
 import { errText } from './common';
 
 type Data = ReturnType<typeof useParty>;
@@ -30,6 +31,26 @@ export function Setup({ code, court, data }: { code: string; court: 1 | 2; data:
   const last = useMemo(loadLast, []);
   // Player ids per team, in the order picked: in doubles the first one starts in the right service court.
   const [teams, setTeams] = useState<[string[], string[]]>([[], []]);
+
+  // A name put on a team flies there from where it was (its roster row, or the other team card),
+  // so it's clear where the tap went. Positions are read at click time, before the state changes.
+  const body = useRef<HTMLDivElement>(null);
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  const snapshot = () => {
+    const m = new Map<string, DOMRect>();
+    body.current?.querySelectorAll<HTMLElement>('[data-fly]').forEach((el) => m.set(el.dataset.fly!, el.getBoundingClientRect()));
+    before.current = m;
+  };
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = null;
+    if (!was) return;
+    body.current?.querySelectorAll<HTMLElement>('.team [data-fly]').forEach((el) => {
+      const id = el.dataset.fly!.slice(5); // "team:<id>"
+      const from = was.get(`team:${id}`) ?? was.get(`ro:${id}`);
+      if (from) flyFrom(el, from);
+    });
+  }, [teams]);
   const [colors, setColors] = useState<[ColorKey, ColorKey]>(last.colors);
   const [target, setTarget] = useState(last.target);
   const [games, setGames] = useState<1 | 3>(last.games);
@@ -134,7 +155,7 @@ export function Setup({ code, court, data }: { code: string; court: 1 | 2; data:
 
   return (
     <main className="page setup">
-      <div className="body" style={{ gap: 16 }}>
+      <div className="body" style={{ gap: 16 }} ref={body} onClickCapture={snapshot}>
         <div className="row">
           <button className="ib" type="button" aria-label="Back" onClick={() => back({ name: 'party', code, tab: 'courts' })}>
             <Icon name="back" />
@@ -148,7 +169,7 @@ export function Setup({ code, court, data }: { code: string; court: 1 | 2; data:
               <b>{label(tm)}</b>
               {team(tm).length ? (
                 team(tm).map((p) => (
-                  <button key={p.id} type="button" className="nm" onClick={() => toggle(p.id, tm)} aria-label={`${p.name} ×`}>
+                  <button key={p.id} type="button" className="nm" data-fly={`team:${p.id}`} onClick={() => toggle(p.id, tm)} aria-label={`${p.name} ×`}>
                     {p.name}
                   </button>
                 ))
@@ -194,7 +215,7 @@ export function Setup({ code, court, data }: { code: string; court: 1 | 2; data:
                     style={on === null ? undefined : ({ '--t': COLORS[colors[on]] } as CSSProperties)}
                     aria-pressed={on !== null}
                   >
-                    <span className="nmtxt">{p.name}</span>
+                    <span className="nmtxt" data-fly={`ro:${p.id}`}>{p.name}</span>
                     {playing.has(p.id) && <small> · {t.playing}</small>}
                   </button>
                   {([0, 1] as const).map((tm) => (
